@@ -3,3 +3,6 @@ dist
 .worktrees
 .DS_Store
 *.local
+playwright-report
+test-results
+blob-report
