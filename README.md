@@ -61,6 +61,17 @@ npm run build      # tsc --noEmit && vite build → dist/
 npm run preview    # serve the production build
 ```
 
+### Browser tests
+
+Playwright runs the regression suite at desktop (1440×1000) and mobile (390×844) sizes. It builds the site, starts a preview server on port 4174 and covers all 16 lessons, the 22 inline runs, the 10 Playground presets, all six labs, contents/accent persistence, URL filters, code highlighting, layout overflow and browser errors.
+
+```bash
+npx playwright install chromium   # once, if no system Chromium is available
+npm run test:e2e                  # or: npm test
+```
+
+Set `CHROMIUM_PATH=/path/to/chromium` to use a specific browser binary.
+
 Routes use hashes (`#/`, `#/lesson/<id>`, `#/labs`, `#/labs/<id>`, `#/playground`, plus `?level=&topic=` on the cover) so the static build works from GitHub Pages or any subpath.
 
 ### Verify the Blood examples
@@ -73,7 +84,7 @@ npm run verify:blood
 BLOOD_BIN=/path/to/blood npm run verify:blood
 ```
 
-Exit code `2` means the compiler is missing or is not 0.0.25; `1` lists failing examples with compiler diagnostics.
+Exit code `2` means the compiler is missing or is not 0.0.25; `1` lists failing examples with compiler diagnostics. The `Checks` workflow runs this job in CI against a pinned Blood 0.0.25 install and Clang/lld, in parallel with the web build and browser tests.
 
 ## Structure
 
@@ -82,17 +93,25 @@ src/
   book.ts                 book identity, progress/accent keys, default accent
   App.tsx                 hash routes: cover, lesson, labs, lab, playground
   components/             shell: topbar, contents sheet, cover, lesson player, code blocks, compare panes, playground
-  data/                   levels, 16 lessons, Playground presets, standalone compiler examples
   components/WaveField.tsx  home hero wave canvas (shared with interactive-go / interactive-kubernetes)
   components/CodeText.tsx   React renderer for highlighted code
+  data/                   levels, 16 lessons, Playground presets, standalone compiler examples
   visuals/                Diagram2D renderer, diagram.css, 16 diagram specs (specs.ts)
   labs/                   six interactive labs (LABS registry) + translator data
   hooks/                  hash routing, localStorage progress, accent
   lib/                    browser worker runner, Playground handoff, highlight.ts tokenizer
   styles.css              design tokens, layout, shared controls
   labs/labs.css           lab-specific layouts
+tests/
+  fixtures.ts             Playwright fixtures and console/page-error guard
+  book.spec.ts            cover, URL filters, contents sheet, accent, desktop overflow
+  lesson.spec.ts          diagrams, syntax palette, inline runs, checkpoints, all 22 examples
+  playground.spec.ts      all 10 presets, errors, reset, editor overlay and scroll sync
+  labs.spec.ts            translator, overflow, ownership, failures, services, model labs
+  mobile.spec.ts          390px overflow, contents sheet, diagram cards, code, Playground
 scripts/
   verify-blood.mjs        bundles lesson data and runs the real Blood compiler on standalone examples
+playwright.config.ts      desktop + mobile Playwright projects and preview server
 public/
   blood-runtime/          vendored Blood-my-PHP interpreter, packages and licence
   favicon.svg
@@ -100,7 +119,12 @@ public/
 
 ## Deploy
 
-This repo deploys its own static build with GitHub Actions Pages (`.github/workflows/deploy.yml`) on every push to `main`. The workflow runs `npm ci` and `npm run build`; compiler verification is a local/CI step because it needs the Blood toolchain and Clang.
+This repo deploys its own static build with GitHub Actions Pages (`.github/workflows/deploy.yml`) on every push to `main`. Deployment waits for the reusable `Checks` workflow (`.github/workflows/ci.yml`) to pass both jobs:
+
+- `web`: Node 22, `npm ci`, typecheck, production build, Playwright E2E suite (reports uploaded on failure)
+- `blood`: Node 22, Clang/lld, pinned Blood 0.0.25, `npm run verify:blood`
+
+Pull requests run the same `Checks` workflow so regressions are caught before merge. The deploy job only uploads `dist/` after both checks succeed.
 
 ## Sources and attribution
 
