@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { CodeText } from '../components/CodeText';
 
 type Ctx = 'test' | 'main';
 
@@ -582,7 +583,9 @@ export function ServicesLab() {
               <span className="mono code-name">{ctx === 'test' ? 'test wiring' : 'main wiring'}</span>
             </div>
             <pre tabIndex={0} aria-label="Wiring code">
-              <code>{source}</code>
+              <code>
+                <CodeText code={source} lang="blood" />
+              </code>
             </pre>
           </div>
         </div>

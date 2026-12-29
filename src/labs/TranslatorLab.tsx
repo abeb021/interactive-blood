@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useCopy } from '../components/CodeBlock';
+import { CodeText } from '../components/CodeText';
 import { RichText } from '../components/RichText';
 import { TRANSLATE_SAMPLES } from './translatorData';
 import type { TranslateSample } from './translatorData';
@@ -34,7 +35,9 @@ function CodePane({
               <span className="tl-ln" aria-hidden="true">
                 {index + 1}
               </span>
-              <span className="tl-src">{line || ' '}</span>
+              <span className="tl-src">
+                <CodeText code={line || ' '} lang={tone} />
+              </span>
             </span>
           ))}
         </code>

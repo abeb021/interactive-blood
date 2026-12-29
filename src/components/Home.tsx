@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { BOOK } from '../book';
+import WaveField from './WaveField';
 import type { LabEntry, Lesson, Level } from '../data/types';
 import type { ProgressState } from '../hooks/useProgress';
 
@@ -16,12 +17,14 @@ export function Home({
   levels,
   labs,
   progress,
+  accent,
   search,
 }: {
   lessons: Lesson[];
   levels: Level[];
   labs: Record<string, LabEntry>;
   progress: ProgressState;
+  accent: string;
   search: string;
 }) {
   const ordered = useMemo(() => [...lessons].sort((a, b) => a.order - b.order), [lessons]);
@@ -56,6 +59,8 @@ export function Home({
   return (
     <div className="home">
       <section className="hero">
+        <WaveField accent={accent} />
+        <div className="hero-wave-shade" aria-hidden="true" />
         <div className="container">
           <h1 className="hero-title">Blood</h1>
           <p className="hero-sub">A study book for Go developers.</p>

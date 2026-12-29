@@ -9,7 +9,7 @@ export const BOOK = {
   author: 'Albert',
   progressKey: 'study-progress-blood',
   accentKey: 'study-accent-blood',
-  defaultAccent: '#FF3B52',
+  defaultAccent: '#dc1f3a',
   notFoundTitle: 'Page not found',
   bloodVersion: '0.0.25',
   playgroundKey: 'study-blood-playground-code',

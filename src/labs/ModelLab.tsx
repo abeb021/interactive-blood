@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { CodeText } from '../components/CodeText';
 
 type Door = 0 | 1 | 2;
 type Action = 'inner' | 'outer';
@@ -191,10 +192,15 @@ export function ModelLab() {
           <details className="mdl-details">
             <summary>Model code</summary>
             <pre>
-              <code>{`let model = verify.spec<Airlock, State, Action>(
+              <code>
+                <CodeText
+                  code={`let model = verify.spec<Airlock, State, Action>(
     Airlock { interlock: ${interlock} }
 )
-model.try_explore(.{ name: "airlock" }).verdict`}</code>
+model.try_explore(.{ name: "airlock" }).verdict`}
+                  lang="blood"
+                />
+              </code>
             </pre>
           </details>
         </div>

@@ -4,6 +4,7 @@ import { detectBloodMode, runBlood } from '../lib/bloodRuntime';
 import type { BloodRunResult, BloodRunMode } from '../lib/bloodRuntime';
 import { openInPlayground } from '../lib/playground';
 import { BloodOutput } from './BloodOutput';
+import { CodeText } from './CodeText';
 
 export function useCopy() {
   const [copied, setCopied] = useState(false);
@@ -100,7 +101,9 @@ export function CodeBlock({ block }: { block: CodeBlockData }) {
         </div>
       </div>
       <pre tabIndex={0} aria-label={`${block.label ?? block.lang} code`}>
-        <code>{block.source}</code>
+        <code>
+          <CodeText code={block.source} lang={block.lang} />
+        </code>
       </pre>
       {phase === 'done' && result && <BloodOutput result={result} />}
     </div>

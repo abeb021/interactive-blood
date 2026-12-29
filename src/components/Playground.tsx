@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { BOOK } from '../book';
 import { PRESETS } from '../data/playground';
 import { detectBloodMode, runBlood } from '../lib/bloodRuntime';
 import type { BloodRunMode, BloodRunResult } from '../lib/bloodRuntime';
 import { BloodOutput } from './BloodOutput';
+import { CodeText } from './CodeText';
 import { RichText } from './RichText';
 import { useCopy } from './CodeBlock';
 
@@ -23,6 +24,7 @@ export function PlaygroundPage() {
   const [result, setResult] = useState<BloodRunResult | null>(null);
   const { copied, copy } = useCopy();
   const editorRef = useRef<HTMLTextAreaElement>(null);
+  const highlightRef = useRef<HTMLPreElement>(null);
 
   const activePreset = useMemo(
     () => PRESETS.find((item) => item.id === presetId) ?? firstPreset,
@@ -58,6 +60,16 @@ export function PlaygroundPage() {
     window.addEventListener('blood:playground-code', onIncoming);
     return () => window.removeEventListener('blood:playground-code', onIncoming);
   }, []);
+
+  const syncScroll = () => {
+    const editor = editorRef.current;
+    const highlight = highlightRef.current;
+    if (!editor || !highlight) return;
+    highlight.scrollTop = editor.scrollTop;
+    highlight.scrollLeft = editor.scrollLeft;
+  };
+
+  useLayoutEffect(syncScroll, [code]);
 
   const run = async () => {
     if (phase === 'running') return;
@@ -173,24 +185,32 @@ export function PlaygroundPage() {
           <label className="sr-only" htmlFor="pg-editor">
             Blood code
           </label>
-          <textarea
-            id="pg-editor"
-            ref={editorRef}
-            className="pg-editor"
-            spellCheck={false}
-            autoCapitalize="off"
-            autoCorrect="off"
-            wrap="off"
-            value={code}
-            onChange={(event) => {
-              setCode(event.target.value);
-              setPresetId('custom');
-              setPhase('idle');
-              setResult(null);
-              setMode(detectBloodMode(event.target.value));
-            }}
-            onKeyDown={onKeyDown}
-          />
+          <div className="pg-editor-wrap">
+            <pre ref={highlightRef} className="pg-highlight" aria-hidden="true">
+              <code>
+                <CodeText code={`${code}\n`} lang="blood" />
+              </code>
+            </pre>
+            <textarea
+              id="pg-editor"
+              ref={editorRef}
+              className="pg-editor"
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              wrap="off"
+              value={code}
+              onChange={(event) => {
+                setCode(event.target.value);
+                setPresetId('custom');
+                setPhase('idle');
+                setResult(null);
+                setMode(detectBloodMode(event.target.value));
+              }}
+              onScroll={syncScroll}
+              onKeyDown={onKeyDown}
+            />
+          </div>
           <div className="pg-foot">
             <span>
               {lines} lines. Ctrl+Enter runs the code.

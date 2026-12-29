@@ -14,7 +14,7 @@ Live: https://abeb021.github.io/interactive-blood/
   - **Level 3, Concurrency and proof** — structured concurrency (`scope`, `fork`, `all`, `race`), derives/JSON/HTTP/CLI, tests/property tests/model checking, bytes/C ABI/Wasm and a capstone log-analyzer project
 - **Go vs Blood comparisons** — side-by-side code for the mechanisms where Blood differs from Go, with a short note on what carries over and what does not.
 - **16 interactive 2D diagrams across 64 steps** — each step renders specific labelled blocks and arrows as an accessible SVG. Blocks are keyboard-focusable and clickable, and selecting one explains what it represents. On narrow screens the diagram becomes a stacked list of tappable blocks. No WebGL and no 3D dependency.
-- **Runnable Blood examples** — 22 code blocks in lessons and 10 Playground presets run in a throwaway browser Web Worker. Each run starts a fresh worker and stops it when it settles (6 second cap in the Playground, 4.5 seconds inline). Every runnable block opens in the Playground with one click.
+- **Runnable Blood examples** — 22 code blocks in lessons and 10 Playground presets run in a throwaway browser Web Worker. Code blocks and the Playground editor are syntax highlighted with the blood-lang.org palette: crimson keywords, warm slate types, white calls and attributes, sand literals, soft grey punctuation and italic comments. Each run starts a fresh worker and stops it when it settles (6 second cap in the Playground, 4.5 seconds inline). Every runnable block opens in the Playground with one click.
 - **Playground** — pick a preset, edit Blood code, choose `main and tests`, `main only` or `tests only`, and run with Ctrl/Cmd+Enter. Snippets from lessons load into it with `Edit`.
 - **6 interactive labs**
   - **Go to Blood Translation Lab** — pick one of eight Go patterns and step through the Blood translation line by line.
@@ -40,10 +40,12 @@ Inline fragments, deliberately rejected listings, and examples that depend on fi
 The interface follows the `deslop-ui` rules (installed globally at `~/.agents/skills/deslop-ui`):
 
 - plain body copy and sentence-case labels, no eyebrow text, no zero-padded numbers, no separator strings in visible UI
-- no decorative charts, KPI tiles, wave animation, badges, gradients, glows or coloured left borders
-- hairline rules instead of nested cards; colour is reserved for state and code
+- no decorative charts, KPI tiles, badges, glows or coloured left borders
+- hairline rules instead of nested cards; colour is reserved for state, the home wave field and syntax highlighting
 - one filled primary button per view; `Run` and `Play` controls are outline or quiet buttons
-- Inter for UI text, OpenMono for code and display headings, local font files, switchable accent colour (default Blood red `#FF3B52`) inside Contents
+- Inter for UI text, OpenMono for code and display headings, local font files, switchable accent colour (default Blood red `#dc1f3a`, the Tanjun Shell Blood preset colour) inside Contents
+- the home hero brings back the signature `WaveField` needle lattice from the other books: concentric waves drawn on a 2D canvas, tinted with the current accent, with a radial shade behind the copy and a static frame when reduced motion is requested
+- code highlighting follows blood-lang.org: `.tk-k` crimson keywords, `.tk-t` warm slate types, `.tk-f` / `.tk-a` white calls and attributes, `.tk-s` / `.tk-n` sand strings and numbers, `.tk-p` / `.tk-c` soft grey punctuation and italic comments. Go, Blood and shell blocks use the same palette, and the Playground overlays highlighted Blood under its editor.
 
 The page works from phone widths to wide desktops, supports keyboard navigation, visible focus outlines, reduced-motion preferences, semantic landmarks and screen-reader labels. Inner scroll areas use thin, quiet scrollbars.
 
@@ -81,10 +83,12 @@ src/
   App.tsx                 hash routes: cover, lesson, labs, lab, playground
   components/             shell: topbar, contents sheet, cover, lesson player, code blocks, compare panes, playground
   data/                   levels, 16 lessons, Playground presets, standalone compiler examples
+  components/WaveField.tsx  home hero wave canvas (shared with interactive-go / interactive-kubernetes)
+  components/CodeText.tsx   React renderer for highlighted code
   visuals/                Diagram2D renderer, diagram.css, 16 diagram specs (specs.ts)
   labs/                   six interactive labs (LABS registry) + translator data
   hooks/                  hash routing, localStorage progress, accent
-  lib/                    browser worker runner, Playground handoff
+  lib/                    browser worker runner, Playground handoff, highlight.ts tokenizer
   styles.css              design tokens, layout, shared controls
   labs/labs.css           lab-specific layouts
 scripts/
@@ -100,7 +104,8 @@ This repo deploys its own static build with GitHub Actions Pages (`.github/workf
 
 ## Sources and attribution
 
-- Language facts, syntax and standard-library behaviour: [The Blood Book](https://blood-lang-book.netlify.app/) (Blood 0.0.25) and the [anomalyco/blood](https://github.com/anomalyco/blood) repository, docs and compiler.
+- Language facts, syntax, standard-library behaviour and syntax-highlight palette: [blood-lang.org](https://blood-lang.org/), [The Blood Book](https://blood-lang-book.netlify.app/) (Blood 0.0.25) and the [anomalyco/blood](https://github.com/anomalyco/blood) repository, docs and compiler.
+- Default accent and Blood palette values: the Blood theme in [Tanjun Shell](https://github.com/abeb021/Tanjun-shell) (`#dc1f3a`, hover `#f4475f`).
 - Exercise inspiration and interactive Blood execution: [Hemomancy](https://hemomancy.com/).
 - Browser interpreter: [ThrynSec/Blood-my-PHP](https://github.com/ThrynSec/Blood-my-PHP), MIT licence (see `public/blood-runtime/LICENSE-Blood-my-PHP.txt`).
 - Shell, design system and 2D diagram approach adapted from the author's [interactive-go](https://github.com/abeb021/interactive-go) and [interactive-kubernetes](https://github.com/abeb021/interactive-kubernetes) books.

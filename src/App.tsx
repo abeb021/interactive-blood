@@ -64,6 +64,7 @@ export default function App() {
         levels={LEVELS}
         labs={LABS}
         progress={progress.state}
+        accent={accent}
         search={route.search}
       />
     );

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { BOOK } from '../book';
 
 export const ACCENT_OPTIONS = [
-  { value: '#FF3B52', name: 'Blood red' },
+  { value: '#dc1f3a', name: 'Blood red' },
   { value: '#FFD166', name: 'Amber' },
   { value: '#58D68D', name: 'Green' },
   { value: '#5AA9FF', name: 'Blue' },

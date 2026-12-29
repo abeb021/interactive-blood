@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { CodeText } from '../components/CodeText';
 
 type Strategy = 'propagate' | 'fallback' | 'catch' | 'result';
 
@@ -248,7 +249,9 @@ test "wiring" {
             </span>
           </div>
           <pre className="fl-code-body" tabIndex={0} aria-label="Blood example">
-            <code>{source}</code>
+            <code>
+              <CodeText code={source} lang="blood" />
+            </code>
           </pre>
           {forgetTooYoung && (
             <p className="compile-error" role="alert">
