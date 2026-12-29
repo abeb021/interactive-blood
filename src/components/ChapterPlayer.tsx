@@ -319,13 +319,25 @@ export function ChapterPlayer({
         lastG = 0;
         return;
       }
-      if (key === 'j' || key === 'ArrowDown' || key === 'ArrowRight') {
+      if (key === 'ArrowRight') {
+        event.preventDefault();
+        stepForward();
+        lastG = 0;
+        return;
+      }
+      if (key === 'ArrowLeft') {
+        event.preventDefault();
+        stepBack();
+        lastG = 0;
+        return;
+      }
+      if (key === 'j' || key === 'ArrowDown') {
         event.preventDefault();
         nextSection();
         lastG = 0;
         return;
       }
-      if (key === 'k' || key === 'ArrowUp' || key === 'ArrowLeft') {
+      if (key === 'k' || key === 'ArrowUp') {
         event.preventDefault();
         previousSection();
         lastG = 0;
@@ -463,11 +475,11 @@ export function ChapterPlayer({
                 <dd>Play or pause</dd>
               </div>
               <div>
-                <dt>j / k, arrows</dt>
-                <dd>Next or previous section</dd>
+                <dt>↑ / ↓ or j / k</dt>
+                <dd>Next or previous block</dd>
               </div>
               <div>
-                <dt>Alt + arrows</dt>
+                <dt>← / →</dt>
                 <dd>Next or previous animation step</dd>
               </div>
               <div>
@@ -641,11 +653,11 @@ export function ChapterPlayer({
             type="button"
             className="transport-btn"
             aria-label="Previous section"
-            title="k or ArrowUp"
+            title="↑ or k"
             onClick={previousSection}
             disabled={!canGoPrevious}
           >
-            Prev
+            ↑ Prev
           </button>
           <button
             type="button"
@@ -661,11 +673,11 @@ export function ChapterPlayer({
             type="button"
             className="transport-btn"
             aria-label="Next section"
-            title="j or ArrowDown"
+            title="↓ or j"
             onClick={nextSection}
             disabled={!canGoNext}
           >
-            Next
+            ↓ Next
           </button>
           <button
             type="button"
@@ -690,21 +702,21 @@ export function ChapterPlayer({
             type="button"
             className="transport-btn"
             aria-label="Previous animation step"
-            title="Alt+ArrowLeft"
+            title="←"
             onClick={stepBack}
             disabled={!canStepBack}
           >
-            Step -
+            ← Step
           </button>
           <button
             type="button"
             className="transport-btn"
             aria-label="Next animation step"
-            title="Alt+ArrowRight"
+            title="→"
             onClick={stepForward}
             disabled={!canStepForward}
           >
-            Step +
+            Step →
           </button>
         </div>
         <div className="transport-scrub">

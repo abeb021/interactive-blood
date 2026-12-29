@@ -56,13 +56,19 @@ test.describe('guided player', () => {
     await page.keyboard.press('r');
     await expect(page.locator('.transport-time')).toContainText('0:00 /');
     const stepBefore = await page.locator('.stage-meta').innerText();
-    await page.keyboard.press('Alt+ArrowRight');
+    await page.keyboard.press('ArrowRight');
     await expect(page.locator('.stage-meta')).not.toHaveText(stepBefore);
     const stepAfter = await page.locator('.stage-meta').innerText();
-    await page.keyboard.press('Alt+ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
     await expect(page.locator('.stage-meta')).toHaveText(stepBefore);
-    await page.keyboard.press('Alt+ArrowRight');
+    await page.keyboard.press('ArrowRight');
     await expect(page.locator('.stage-meta')).toHaveText(stepAfter);
+
+    // Up/down move between blocks (sections); left/right stay inside the block.
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('.stage-head h2')).toHaveText('The runtime model changed');
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('.stage-head h2')).toHaveText('One program, two languages');
 
     // Section navigation and outline.
     await page.keyboard.press('j');
@@ -141,7 +147,7 @@ test.describe('guided player', () => {
     await expect(page.locator('.transport-time')).toContainText('0:00 /');
 
     const stepBefore = await page.locator('.stage-meta').innerText();
-    await page.keyboard.press('Alt+ArrowRight');
+    await page.keyboard.press('ArrowRight');
     await expect(page.locator('.stage-meta')).not.toHaveText(stepBefore);
     const transition = await page
       .locator('.transcript-section.is-active .word')

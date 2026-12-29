@@ -12,7 +12,7 @@ The chapter player adapts the lesson model from [Effect Institute](https://www.e
 
 - **Split reader.** The left pane is a continuous scroll of short transcript sections. Reading position advances word by word on a deterministic clock derived from word and character counts; the active word is highlighted, read words are kept, and inactive sections dim. Click any word in the left pane to seek to that point, or click a section heading/outline row to jump.
 - **Synchronized right pane.** Code appears declaration by declaration as its trigger word is read. The active block is focused while unrelated lines dim to 30%, tokens get a mark, glow, squiggle or cursor annotation, and selected examples morph a slot in place (for example `add_guest(names)` becomes `add_guest(mut names)`, `needs` gains `fails`, or `@derive(Eq)` becomes `@derive(std.Json, Eq)`). Go comparisons and the optional 2D concept map stay one click away under the animated Blood code.
-- **Guided autoplay and manual control.** Play/pause advances the clock; when a section finishes the next section starts automatically. Previous/next section, restart, first/last, animation step back/forward, a scrubber and a chapter outline are always available. Space, j/k or arrows, Alt+arrows, r, gg/G and gh work from the keyboard.
+- **Guided autoplay and manual control.** Play/pause advances the clock; when a section finishes the next section starts automatically. Previous/next section, restart, first/last, animation step back/forward, a scrubber and a chapter outline are always available. Space, ↑/↓ or j/k for blocks, ←/→ for animation steps, r, gg/G and gh work from the keyboard.
 - **No voiceover.** There are no audio files, no speech synthesis and no fake voice tracks. Timing is deterministic pseudo-time from the transcript. With `prefers-reduced-motion: reduce`, autoplay is disabled (the Play button is off), transitions are instant and manual stepping/navigation still work.
 - **Embedded step-driven components.** Labs are embedded directly in their chapter's flow as well as available at their own URLs, and every chapter ends with an interactive checkpoint. The old static 2D diagram stage is gone; the 2D diagrams survive as an optional collapsible concept map tied to the four content sections.
 - **Progress.** Completed chapters, quiz choices, visited sections and the last section/time are saved in `localStorage` (`study-progress-blood`). The cover lists all chapters with section counts and progress bars, offers Continue at the saved position, and can reset progress.
@@ -22,8 +22,8 @@ The chapter player adapts the lesson model from [Effect Institute](https://www.e
 | Control | Keyboard | What it does |
 | --- | --- | --- |
 | Play / Pause | `Space` | Start or pause the section reading clock; auto-advance at the end (off under reduced motion) |
-| Next / previous section | `j` / `k` or arrow keys | Jump between sections and scroll the prose pane |
-| Animation step forward / back | `Alt+→` / `Alt+←` | Jump to the next or previous code animation step |
+| Next / previous block (section) | `↓` / `↑` or `j` / `k` | Jump between sections and scroll the prose pane |
+| Animation step forward / back | `→` / `←` | Iterate the code animation or actions inside the current block |
 | Restart section | `r` | Seek the current section to 0:00 |
 | First / last section | `gg` / `G` (also Home / End) | Jump to the first or last section of the chapter |
 | Go home | `gh` | Return to the chapter cover |
