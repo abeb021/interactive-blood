@@ -1,69 +1,73 @@
 # Interactive Blood Study Book
 
-**From Go to Blood.** A guided, chapter-based study book for Go developers learning [Blood](https://github.com/anomalyco/blood). Sixteen chapters across three levels pair a reading-paced transcript with synchronized code animations, Go comparisons, runnable examples, embedded labs and checkpoints.
+**From Go to Blood.** A minimal, guided study book for Go developers learning [Blood](https://github.com/anomalyco/blood). Sixteen short chapters pair concise, conversational transcripts with animated code, runnable examples, embedded labs and checkpoints.
 
-Built with Vite, React and TypeScript. No backend, no account, no audio, no 3D engine: progress, quiz answers and accent colour stay in `localStorage`.
+Built with Vite, React and TypeScript. No backend, no account, no audio and no 3D engine. Progress and quiz answers live in `localStorage`.
 
 Live: https://abeb021.github.io/interactive-blood/
 
 ## How a chapter works
 
-The chapter player adapts the lesson model from [Effect Institute](https://www.effect.institute/) without voiceover:
+The reader follows the teaching model of [Effect Institute](https://www.effect.institute/), rebuilt for Blood with deterministic pseudo-timing and no voiceover:
 
-- **Split reader.** The left pane is a continuous scroll of short transcript sections. Reading position advances word by word on a deterministic clock derived from word and character counts; the active word is highlighted, read words are kept, and inactive sections dim. Click any word in the left pane to seek to that point, or click a section heading/outline row to jump.
-- **Synchronized right pane.** Code appears declaration by declaration as its trigger word is read. The active block is focused while unrelated lines dim to 30%, tokens get a mark, glow, squiggle or cursor annotation, and selected examples morph a slot in place (for example `add_guest(names)` becomes `add_guest(mut names)`, `needs` gains `fails`, or `@derive(Eq)` becomes `@derive(std.Json, Eq)`). Go comparisons and the optional 2D concept map stay one click away under the animated Blood code.
-- **Guided autoplay and manual control.** Play/pause advances the clock; when a section finishes the next section starts automatically. Previous/next section, restart, first/last, animation step back/forward, a scrubber and a chapter outline are always available. Space, ↑/↓ or j/k for blocks, ←/→ for animation steps, r, gg/G and gh work from the keyboard.
-- **No voiceover.** There are no audio files, no speech synthesis and no fake voice tracks. Timing is deterministic pseudo-time from the transcript. With `prefers-reduced-motion: reduce`, autoplay is disabled (the Play button is off), transitions are instant and manual stepping/navigation still work.
-- **Embedded step-driven components.** Labs are embedded directly in their chapter's flow as well as available at their own URLs, and every chapter ends with an interactive checkpoint. The old static 2D diagram stage is gone; the 2D diagrams survive as an optional collapsible concept map tied to the four content sections.
-- **Progress.** Completed chapters, quiz choices, visited sections and the last section/time are saved in `localStorage` (`study-progress-blood`). The cover lists all chapters with section counts and progress bars, offers Continue at the saved position, and can reset progress.
+- **Near-fullscreen split view.** A narrow title bar, a continuous prose column on the left and animated code or a step-driven demo on the right. A slim bottom transport holds icon controls and a scrubber. Lots of negative space, hairline `#222` rules, black ground and warm off-white text.
+- **Reading-paced words.** Transcripts are tiny — usually 2–3 sentences. Words highlight word by word (`upcoming` → `active` → `past`) with soft spring/fade transitions as the section clock advances. Click any word to seek; click a section title to open the outline.
+- **Synchronized code.** Every content section has 2–4 animation steps. Declarations reveal in chunks as key words are read; focused lines stay bright while unrelated lines dim; marks, glows, squiggles and a pointer cursor annotate tokens; selected sections morph a slot in place. Lines stay mounted and slide/fade with transform transitions, so rapid stepping converges cleanly.
+- **Go comparisons.** A compact `Go` toggle in the right bar swaps the animated Blood code for the original Go listing, with the same syntax palette and a short note.
+- **Embedded labs and checkpoint.** Six labs are embedded in their chapter flow as well as available at `#/labs/<id>`; every chapter ends with an interactive checkpoint. Finishing a section pulses a ring at its progress dot; a correct checkpoint triggers a one-shot ring and confetti burst. No audio anywhere.
+- **Minimal cover.** A narrow centered column: tiny top bar, pulsing dot grid and rotating badge, one-line intro, chapter rows with level groups and subtle progress rings/counts, Continue/Get started, and footer links.
+- **Progress.** Completed chapters, quiz choices, visited sections and the last section/time are saved in `localStorage` (`study-progress-blood`). Continue resumes the saved section/time. Reset progress sits quietly below the chapter list.
+- **Reduced motion.** With `prefers-reduced-motion: reduce`, autoplay is off (Play disabled), animations/transitions are instant, confetti is skipped and manual stepping/navigation still works.
 
-### Play controls
+### Controls
 
-| Control | Keyboard | What it does |
+| Control | Keyboard | Action |
 | --- | --- | --- |
-| Play / Pause | `Space` | Start or pause the section reading clock; auto-advance at the end (off under reduced motion) |
-| Next / previous block (section) | `↓` / `↑` or `j` / `k` | Jump between sections and scroll the prose pane |
-| Animation step forward / back | `→` / `←` | Iterate the code animation or actions inside the current block |
-| Restart section | `r` | Seek the current section to 0:00 |
-| First / last section | `gg` / `G` (also Home / End) | Jump to the first or last section of the chapter |
-| Go home | `gh` | Return to the chapter cover |
-| Scrub | range slider | Seek anywhere in the current section |
-| Outline | Outline button | List every section, mark visited/current and jump |
-| Word click | click any transcript word | Seek to that word (and activate its section) |
+| Play / Pause | `Space` | Start or pause the section clock; auto-advances at the end (off under reduced motion) |
+| Animation step | `←` / `→` | Jump to the previous or next code animation step (also `Alt+←/→`) |
+| Previous / next block | `↑` / `↓` or `k` / `j` | Move between sections and scroll the prose |
+| Restart block | `r` | Seek the current section to 0:00 |
+| First / last block | `gg` / `G` (also Home / End) | Jump to the first or last section |
+| Cover | `gh` | Return to `#/` |
+| Outline / keys | Title button / keyboard icon | Minimal outline overlay and shortcut popover (`Escape` closes) |
+| Scrub / seek | range slider, transcript word clicks | Seek anywhere inside the current section |
 
-Keyboard shortcuts are ignored while typing in a lab field, the Playground editor, quiz options or the Contents sheet.
+Shortcuts are ignored while typing in a lab field, the Playground editor or quiz inputs.
 
 ## What is inside
 
 - **16 chapters across 3 levels, 87 sections**
-  - **Level 1, From Go to Blood** — the Go to Blood map, toolchain and namespaces, bindings/numbers/text, functions and expression flow, structs/enums/exhaustive match, Vec/Map/Set/slice views
-  - **Level 2, Ownership and effects** — ownership (read/mut/move), views, failures without nil, services and layers, generics and traits, linear values, `defer` and `errdefer`
-  - **Level 3, Concurrency and proof** — structured concurrency (`scope`, `fork`, `all`, `race`), derives/JSON/HTTP/CLI, tests/property tests/model checking, bytes/C ABI/Wasm and a capstone log-analyzer project
-- **Content sections** — each chapter has four short transcript sections built from the original curriculum body text, key points and notes. Every section has an animated code panel; comparisons also keep the Go code in a collapsible reference with the original note.
-- **Checkpoints** — an interactive embedded section at the end of every chapter with a question, four options, immediate right/wrong feedback and an explanation on success. Correct answers mark the chapter complete; choices persist.
+  - **64 content sections** (4 per chapter) — rewritten from scratch as short, human micro-lessons. Content transcripts are **35–52 words** (average 43.2); across every section including labs (19–25 words) and checkpoints (19 words), the range is **19–52 words** (average 37.1). No bullet walls or roadmap prose.
+  - **7 embedded lab sections** covering all **6 labs** (Ownership Lab is used by both Ownership and Linear Values)
+  - **16 checkpoints** with immediate feedback and an explanation
+  - **2–4 animation steps per content section**: 11 sections with 2 steps, 22 with 3, 31 with 4
+  - **Level 1, From Go to Blood** — the Go → Blood map, toolchain/namespaces/packages, bindings/numbers/text, functions/expressions/closures, structs/enums/match, Vec/Map/Set/views
+  - **Level 2, Ownership and effects** — ownership (read/mut/move), views, failures, services/layers, generics/traits, linear values/`defer`/`errdefer`
+  - **Level 3, Concurrency and proof** — structured concurrency, derives/JSON/HTTP/CLI, tests/property tests/model checking, bytes/C ABI/Wasm capstone
+- **Go comparisons** — kept compactly behind the `Go` toggle on sections that have them, with the original note.
 - **6 embedded labs**
-  - **Go to Blood Translation Lab** — pick one of eight Go patterns and step through the Blood translation line by line.
-  - **Overflow & Types Lab** — choose an integer width, operation and handling strategy; see traps, wrapping, `.checked_* ?? 0`, saturating clamps and the Go comparison.
-  - **Ownership Lab** — read, mutate, move, clone and borrow a `Vec<str>`, and trigger `use_after_move`, `live_view` and `cannot_mutate_immutable_borrow` safely.
-  - **Failure Flow Lab** — run a parser, validator and doubler, switch between `?`, `??`, `catch` and `try → Result`, and remove a failure from a `fails` row to see `unhandled_failure`.
-  - **Service Wiring Lab** — toggle `needs` rows, choose `MemFs`/`SystemFs`, `Clock.Fixed`/`Clock.Test`/`Clock.Live`, `Stdio.Capture`/`SystemStdio` or custom `Rates` layers, and switch between test blocks and `main`.
-  - **Airlock Model Lab** — step a breadth-first search over the airlock state space with the interlock on and off, and read the shortest counterexample path when both doors can open.
-- **Runnable Blood examples** — 22 section code blocks and all 10 Playground presets run in a throwaway browser Web Worker. Animated code blocks keep `Run` (runs the complete example), `Edit` (opens it in the Playground) and `Copy`. Each run starts a fresh worker and stops it when it settles (6 second cap in the Playground, 4.5 seconds inline). The syntax palette matches blood-lang.org: `#dc1f3a` keywords, `#a8a195` types, white calls/attributes, `#d1bc8c` literals, `#686868` punctuation and italic comments.
-- **Playground** — pick one of ten presets, edit Blood code, choose `main and tests`, `main only` or `tests only`, and run with Ctrl/Cmd+Enter.
-- **Cover** — the WaveField hero keeps the Blood identity (title, default accent `#dc1f3a`, local OpenMono/Inter fonts), lists chapters by level with progress, offers Continue/Start and keeps level/topic filters in the URL (`#/?level=ownership&topic=Failures`).
+  - Go to Blood Translation Lab
+  - Overflow & Types Lab
+  - Ownership Lab
+  - Failure Flow Lab
+  - Service Wiring Lab
+  - Airlock Model Lab
+- **Runnable Blood examples** — 22 section code examples and all 10 Playground presets run in throwaway browser Web Workers (`Run` on the right bar, `Edit` opens the Playground). The complete example is always run, even from an early animation frame. Runs have a 4.5 s inline / 6 s Playground cap and the worker is terminated afterwards.
+- **Playground** — 10 presets, editable highlighted Blood, `main and tests` / `main only` / `tests only`, Ctrl/Cmd+Enter.
+- **Syntax palette** — blood-lang.org colours preserved: `#dc1f3a` keywords, `#a8a195` types, white calls/attributes, `#d1bc8c` literals, `#686868` punctuation, italic comments.
 
 ## Running Blood in the browser
 
-No Blood release ships a compiler that runs in a browser. Two runtimes are involved in this repo.
+Two runtimes are involved:
 
-1. **Teaching interpreter (Run buttons and Playground).** These use the MIT-licensed pure-JavaScript interpreter from [Blood-my-PHP](https://github.com/ThrynSec/Blood-my-PHP), vendored into `public/blood-runtime/`. It runs a teaching subset of Blood in a throwaway Web Worker with step and output budgets and a wall-clock timeout. The worker is terminated after every run. It is **not** the native compiler, and some semantics differ: string `.clone()`, `try/catch`, `std.Tape.draw`, traits, `linear struct`, `scope`/`fork`, `@derive(std.Json)` and static type checking of some mismatched `let` initialisers are not implemented there. Those examples are compile-only on the page and are shown with expected output or compiler notes instead.
-2. **Real compiler verification (pinned to Blood 0.0.25).** `npm run verify:blood` bundles the chapter data with esbuild and runs the real Blood 0.0.25 toolchain (`blood check` and `blood test`) on **41 standalone examples**: every runnable section block extracted from `CHAPTERS` code animations, every Playground preset and the compile-only examples in `src/data/verified.ts`. Last run: **41/41 examples and 51 tests passing** against `blood 0.0.25 (store vintage #e480e909)`. The script needs `blood` 0.0.25 and Clang 16+ on `PATH`, or `BLOOD_BIN=/path/to/blood`.
+1. **Teaching interpreter (`Run`, Playground).** The MIT-licensed pure-JavaScript interpreter from [Blood-my-PHP](https://github.com/ThrynSec/Blood-my-PHP), vendored in `public/blood-runtime/`, runs a teaching subset in a throwaway Web Worker. It is not the native compiler: `.clone()` on strings, `try/catch`, `std.Tape.draw`, traits, `linear struct`, `scope`/`fork`, `@derive(std.Json)` and some mismatched `let` initializers are not implemented there. Those examples are compile-only and show expected output or notes.
+2. **Real compiler verification (pinned to Blood 0.0.25).** `npm run verify:blood` bundles chapter data with esbuild and runs Blood 0.0.25 (`blood check`, `blood test`) on **41 standalone examples**: every runnable section block extracted from animated chapter code, all 10 Playground presets and 17 compile-only examples in `src/data/verified.ts`. Last run: **41/41 examples and 51 tests passed** against `blood 0.0.25 (store vintage #e480e909)`. Requires Blood 0.0.25 and Clang 16+ on `PATH`, or `BLOOD_BIN=/path/to/blood`.
 
-Inline fragments, deliberately rejected listings, and examples that depend on first-party packages (`http`, `cli`, `verify`) or C/FFI manifests are outside the 41 standalone checks. Blood is pre-alpha and changes between releases; this book targets **0.0.25**.
+Inline fragments, rejected listings, and examples depending on first-party packages (`http`, `cli`, `verify`) or C/FFI manifests are outside the 41 standalone checks. Blood 0.0.25 is the target.
 
 ## Run locally
 
-Use Node.js 22.18 or newer and npm.
+Node.js 22.18+ and npm.
 
 ```bash
 npm ci
@@ -75,16 +79,16 @@ npm run preview    # serve the production build
 
 ### Routes
 
-All routes are hashes so the static build works from GitHub Pages or any subpath:
+All routes are hashes, so the static build works from GitHub Pages or any subpath:
 
-- `#/` — cover with chapter list, progress, Continue, level/topic filters, labs
-- `#/lesson/<chapter-id>` (also `#/chapter/<chapter-id>`) — guided chapter player; `?section=<section-slug>` deep-links a section
-- `#/labs`, `#/labs/<lab-id>` — standalone lab pages (also embedded in chapters)
+- `#/` — cover: intro, chapter rows, progress, Continue/Get started
+- `#/lesson/<chapter-id>` (also `#/chapter/<chapter-id>`) — guided chapter player; `?section=<slug>` deep-links a section, `&t=<seconds>` resumes a time
+- `#/labs`, `#/labs/<lab-id>` — standalone lab pages (also embedded)
 - `#/playground` — Blood Playground
 
 ### Browser tests
 
-Playwright runs the regression suite at desktop (1440×1000) and mobile (390×844) sizes. It builds the site, starts a preview server on port 4174 and covers the cover/filters/contents/accent, the split reader and code animation steps, keyboard and scrubber controls, autoplay and Continue, reduced motion, all 16 chapters, 22 inline runs, embedded labs, checkpoints, all six standalone labs, the 10 Playground presets, palette and font sizes, layout overflow and browser errors.
+Playwright builds the site, starts a preview server on port 4174 and runs at desktop 1440×1000 and mobile 390×844:
 
 ```bash
 npx playwright install chromium   # once, if no system Chromium is available
@@ -93,119 +97,109 @@ npm run test:e2e                  # or: npm test
 
 Set `CHROMIUM_PATH=/path/to/chromium` to use a specific browser binary.
 
+Coverage (`tests/`): minimal cover/dot grid/badge/16 chapters, progress + Continue + Reset, split reader and code steps, Go comparison/palette, short-transcript guard (all 16 chapters ≤70 words, 4 content sections, 2–4 steps), embedded labs for every lab, checkpoints/reload/next chapter, all 22 runnable examples, playback/keyboard (Space, ←/→ steps, ↑/↓ blocks, j/k, r, gg/G, gh), outline/keys popovers, autoplay + Continue, reduced motion, all 6 standalone labs, 10 Playground presets, mobile overflow/readability/Playground, and browser console/page-error guards.
+
 ### Verify the Blood examples
 
 ```bash
-# with a matching Blood 0.0.25 toolchain and Clang 16+ on PATH
+# with Blood 0.0.25 + Clang 16+ on PATH
 npm run verify:blood
 
-# or point at a specific binary (Clang still has to be on PATH)
+# or point at a binary
 BLOOD_BIN=/path/to/blood npm run verify:blood
 ```
 
-Exit code `2` means the compiler is missing or is not 0.0.25; `1` lists failing examples with compiler diagnostics. The `Checks` workflow runs this job in CI against a pinned Blood 0.0.25 install and Clang/lld, in parallel with the web build and browser tests.
+Exit code `2` means the compiler is missing or not 0.0.25; `1` lists failing examples with diagnostics. CI runs this job in parallel with the web build and browser tests.
 
 ## Architecture
 
 ```
 src/
-  book.ts                    book identity, progress/accent keys, default accent
-  App.tsx                    hash routes: cover, chapter player, labs, lab, playground
+  book.ts                    book identity, progress + playground keys, Blood version
+  App.tsx                    hash routes; full-viewport chapter route vs minimal site shell for cover/labs/playground
   data/
-    types.ts                 raw LessonSeed/Scene types plus Chapter, Section, AnimatedCodeDef
-    lessons-foundations.ts   Level 1 raw scenes (Go comparisons, Blood code, key points, checkpoints)
-    lessons-ownership.ts     Level 2 raw scenes
-    lessons-systems.ts       Level 3 raw scenes
-    chapters.ts              turns seeds into 16 Chapters: 4 content sections + lab + checkpoint
-    animate.ts               builds word-triggered code animations: line groups, focus, annotations, morph slots
+    types.ts                 LessonSeed/Scene (transcript + code/compare), Chapter, Section, AnimatedCodeDef
+    lessons-foundations.ts   Level 1 concise scenes + code/compare + checkpoints/commands
+    lessons-ownership.ts     Level 2
+    lessons-systems.ts       Level 3
+    chapters.ts              compiles chapters: 4 content sections + optional lab + checkpoint; hand-picked morph table
+    animate.ts               word-triggered animations: chunked declarations (max 4 steps), focus, annotations, morph slots
     labs.ts                  lab metadata shared by registry and chapter builder
-    playground.ts            Playground presets (10)
+    playground.ts            10 Playground presets
     verified.ts              17 compile-only standalone Blood 0.0.25 examples
   lib/
-    timeline.ts              Markdown transcript parser, deterministic word timings, step trigger resolution
+    timeline.ts              Markdown transcript parser, deterministic word timings, trigger resolution (no audio)
     highlight.ts             blood-lang.org syntax tokenizer
     bloodRuntime.ts          browser interpreter Web Worker bridge
     playground.ts            Playground handoff
   components/
-    ChapterPlayer.tsx        split reader, playback clock, keyboard controls, outline, transport, embedded panels
-    Transcript.tsx           word-highlighted prose sections
-    AnimatedCode.tsx         morphing code renderer, annotations, Run/Edit/Copy
-    CheckpointPanel.tsx      embedded checkpoint + chapter commands
-    Home.tsx                 WaveField cover with chapter progress, Continue and filters
-    WaveField.tsx            home hero wave canvas
-    CodeBlock.tsx            static code blocks (Go reference, labs) with Run/Edit/Copy
-    CodeText.tsx             React renderer for highlighted code
+    ChapterPlayer.tsx        split reader, playback clock, keyboard map, outline/keys popovers, transport, stage panel
+    Transcript.tsx           word-highlighted prose micro-sections
+    AnimatedCode.tsx         absolute-line FLIP-style code animation, slot morphs, annotations, cursor
+    CheckpointPanel.tsx      embedded checkpoint + compact Commands details
+    Celebration.tsx          ring/flash/confetti completion effect (no audio)
+    SectionDots.tsx          subtle top-bar progress squares + completion ring
+    Home.tsx                 narrow cover: hero badge/dot grid, intro, chapter rows, progress rings, Continue
+    DotGrid.tsx              ambient pulsing canvas dot lattice (static under reduced motion)
+    HeroBadge.tsx            rotating circular text + pulsing rings
+    ChapterProgressRing.tsx  small SVG progress ring
+    Topbar.tsx               minimal site nav + footer
     Labs.tsx                 labs index and full-page lab routes
-    ContentsSheet.tsx        chapters/labs/playground/accent sheet
-    Playground.tsx           editor with highlighted overlay and worker runs
+    Playground.tsx           highlighted editor + worker runs
+    BloodOutput.tsx, CodeText.tsx, RichText.tsx, icons.tsx
   labs/                      six interactive labs (LABS registry) + translator data
   hooks/
     useProgress.ts           completed/quiz/positions/seen state in localStorage
-    useReducedMotion.ts      prefers-reduced-motion watcher (disables autoplay timer)
-    useHashRoute.ts, useAccent.ts
-  visuals/
-    Diagram2D.tsx            optional 2D concept map (collapsible under code; mobile tappable cards)
-    specs.ts                 16 diagram specs
-    diagram.css
-  styles.css                 design tokens, shell, chapter player, cover, labs/playground shared controls
+    useReducedMotion.ts      prefers-reduced-motion watcher
+    useHashRoute.ts          hash route parser (also accepts /chapter/<id>)
+  styles.css                 black/ink/hairline design tokens, Commit Mono, cover, split chapter, shared lab/playground controls
   labs/labs.css              lab-specific layouts
 tests/
-  fixtures.ts                Playwright fixtures and console/page-error guard
-  book.spec.ts               cover, URL filters, contents sheet, accent, desktop overflow
-  lesson.spec.ts             split reader, code steps, payload/palette, embedded labs, checkpoints, 22 runs
-  player.spec.ts             keyboard, playback, scrubber, outline, autoplay, Continue, reduced motion
-  labs.spec.ts               all six standalone labs
-  playground.spec.ts         all 10 presets, errors, reset, editor overlay and scroll sync
-  mobile.spec.ts             390px overflow, cover, chapter reader, concept map, embedded lab, Playground
+  fixtures.ts, book.spec.ts, lesson.spec.ts, player.spec.ts, labs.spec.ts, playground.spec.ts, mobile.spec.ts
 scripts/
-  verify-blood.mjs           bundles chapter data and runs Blood 0.0.25 on 41 standalone examples
+  verify-blood.mjs           bundles CHAPTERS + presets + verified data; runs Blood 0.0.25 on 41 examples
 playwright.config.ts         desktop + mobile Playwright projects and preview server on 4174
 public/
-  blood-runtime/             vendored Blood-my-PHP interpreter, packages and licence
+  blood-runtime/             vendored Blood-my-PHP interpreter + licence
   favicon.svg
 ```
 
 ### Content pipeline notes
 
-- Raw scene files are the source of truth for curriculum prose, code, Go comparisons, key points, checkpoints and commands.
-- `src/data/chapters.ts` composes each scene's transcript (body + key points + notes), animates its Blood code (or shell/manifest block) and adds the embedded lab and checkpoint sections. `MORPHS` in that file lists hand-picked slot morphs.
-- `src/data/animate.ts` groups top-level declarations, picks trigger words that exist in the transcript, attaches focus/annotations, inserts morph steps and validates that final slot values reconstruct the exact runnable source. `scripts/verify-blood.mjs` reads `section.code.source` from those animations, so verification checks the same code the site shows.
-- `src/lib/timeline.ts` derives word timings from character counts (no audio) and resolves flow triggers to timeline positions. The chapter player's clock simply advances that timeline; pause/step/scrub/reduced-motion all operate on the same state.
+- `src/data/lessons-*.ts` hold the source of truth: short `transcript` text, `code`/`compare` blocks, checkpoints, commands and lab ids.
+- `chapters.ts` builds each chapter's sections: 4 content sections from scenes, an embedded lab section if `labId` exists, then the checkpoint. Lab/checkpoint transcripts are also short one-liners.
+- `animate.ts` groups source declarations into at most 4 chunks (fewer when a morph is present), picks trigger words present in the transcript, focuses/annotates the new chunk, applies morph slots, and caps flow at 4 steps. It validates that final slot values reconstruct the exact runnable source; `verify-blood.mjs` extracts `section.code.source`, so compiler checks match the page.
+- `timeline.ts` derives word timings from character counts (35–52 word transcripts run ~14–18 s). The player clock advances that timeline; pause, step, scrub, auto-advance and reduced motion all share the same state.
 
 ## Design
 
-The interface follows the `deslop-ui` rules (installed globally at `~/.agents/skills/deslop-ui`):
-
-- plain body copy and sentence-case labels, no eyebrow text, no separator strings in visible UI
-- no decorative charts, KPI tiles, badges, glows or coloured left borders
-- hairline rules instead of nested cards; colour is reserved for state, reading/syntax highlights and the home wave field
-- one filled primary button per view (`Run`/`Play` controls are outline or quiet buttons)
-- Inter for UI text, OpenMono for code and display headings, local font files, switchable accent colour (default Blood red `#dc1f3a`, the Tanjun Shell Blood preset colour) inside Contents
-- the home hero brings back the signature `WaveField` needle lattice: concentric waves drawn on a 2D canvas, tinted with the current accent, with a radial shade behind the copy and a static frame when reduced motion is requested
-- code highlighting follows blood-lang.org: `.tk-k` crimson keywords, `.tk-t` warm slate types, `.tk-f` / `.tk-a` white calls and attributes, `.tk-s` / `.tk-n` sand strings and numbers, `.tk-p` / `.tk-c` soft grey punctuation and italic comments. Go, Blood and shell blocks use the same palette, and the Playground overlays highlighted Blood under its editor.
-
-The page works from phone widths to wide desktops, supports keyboard navigation, visible focus outlines, reduced-motion preferences, semantic landmarks and screen-reader labels. Inner scroll areas use thin, quiet scrollbars.
+- Minimal terminal UI: black `#000` ground, warm off-white `#f1efe8`, faint warm-grey secondary text, hairline `#222` borders, no panels/cards/shadows/gradients/rounded boxes, no uppercase eyebrow labels or numbered pills.
+- One typography system: **Commit Mono** (variable, local `src/assets/fonts/commitmono-variable.woff2`) for prose, UI and code.
+- One restrained accent: Blood crimson `#dc1f3a` for syntax keywords, active controls/progress and current reading glow; completion effects use ink + crimson confetti.
+- Cover: narrow centered column with border-x hairlines, ambient dot grid, rotating badge, one-line intro, chapter list rows with subtle rings/counts, Continue.
+- Chapter: near-fullscreen split, 48px top bars, slim 48px transport, centered code, negative space.
+- Code highlighting follows blood-lang.org via `src/lib/highlight.ts`; no hardcoded per-component syntax colours.
+- Responsive from 390×844 mobile to wide desktops; visible focus outlines, semantic landmarks, skip link, screen-reader labels, reduced-motion support.
 
 ## Deploy
 
-This repo deploys its own static build with GitHub Actions Pages (`.github/workflows/deploy.yml`) on every push to `main`. Deployment waits for the reusable `Checks` workflow (`.github/workflows/ci.yml`) to pass both jobs:
+`.github/workflows/deploy.yml` deploys `dist/` to GitHub Pages on pushes to `main` after the reusable `Checks` workflow (`.github/workflows/ci.yml`):
 
-- `web`: Node 22, `npm ci`, typecheck, production build, Playwright E2E suite (reports uploaded on failure)
+- `web`: Node 22, `npm ci`, typecheck, production build, Playwright E2E (reports uploaded on failure)
 - `blood`: Node 22, Clang/lld, pinned Blood 0.0.25, `npm run verify:blood`
 
-Pull requests run the same `Checks` workflow so regressions are caught before merge. The deploy job only uploads `dist/` after both checks succeed.
+Pull requests run the same checks.
 
 ## Sources and attribution
 
-- Lesson interaction model adapted from [Effect Institute](https://www.effect.institute/) (split prose/code chapter player, word-synchronized steps, keyboard transport), rebuilt for this book with deterministic pseudo-timing and no voiceover.
-- Language facts, syntax, standard-library behaviour and syntax-highlight palette: [blood-lang.org](https://blood-lang.org/), [The Blood Book](https://blood-lang-book.netlify.app/) (Blood 0.0.25) and the [anomalyco/blood](https://github.com/anomalyco/blood) repository, docs and compiler.
-- Default accent and Blood palette values: the Blood theme in [Tanjun Shell](https://github.com/abeb021/Tanjun-shell) (`#dc1f3a`, hover `#f4475f`).
+- Lesson interaction and visual model inspired by [Effect Institute](https://www.effect.institute/): minimal black cover, split prose/code chapter, word-by-word highlighting, code step animations and keyboard transport. No Effect branding, testimonials, audio or code are included beyond studying the public site; timing here is deterministic and voice-free.
+- Language facts, syntax, standard-library behaviour and syntax palette: [blood-lang.org](https://blood-lang.org/), [The Blood Book](https://blood-lang-book.netlify.app/) (Blood 0.0.25) and the [anomalyco/blood](https://github.com/anomalyco/blood) repository, docs and compiler.
+- Accent and palette values: Blood theme in [Tanjun Shell](https://github.com/abeb021/Tanjun-shell).
 - Exercise inspiration and interactive Blood execution: [Hemomancy](https://hemomancy.com/).
-- Browser interpreter: [ThrynSec/Blood-my-PHP](https://github.com/ThrynSec/Blood-my-PHP), MIT licence (see `public/blood-runtime/LICENSE-Blood-my-PHP.txt`).
-- Shell, design system and 2D diagram approach adapted from the author's [interactive-go](https://github.com/abeb021/interactive-go) and [interactive-kubernetes](https://github.com/abeb021/interactive-kubernetes) books.
-- UI cleanup: [gwevans/skills](https://github.com/gwevans/skills) `deslop-ui` skill.
-- Typefaces: OpenMono (Renzhi Li, Ahmed Hatem, Anomaly; SIL OFL) and Inter (SIL OFL).
+- Browser interpreter: [ThrynSec/Blood-my-PHP](https://github.com/ThrynSec/Blood-my-PHP), MIT licence (`public/blood-runtime/LICENSE-Blood-my-PHP.txt`).
+- Typeface: **Commit Mono** by Eigil Nikolajsen, MIT licence. The variable font is copied locally at `src/assets/fonts/commitmono-variable.woff2`; licence text is kept at `src/assets/fonts/CommitMono-LICENSE.txt`.
+- UI cleanup guidance: [gwevans/skills](https://github.com/gwevans/skills) `deslop-ui`.
 
 ## License
 
-MIT © 2026 Albert. The vendored Blood-my-PHP runtime keeps its own MIT licence.
+MIT © 2026 Albert. The vendored Blood-my-PHP runtime and Commit Mono keep their own MIT licences.
