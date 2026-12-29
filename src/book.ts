@@ -3,7 +3,7 @@ export const BOOK = {
   title: 'Blood',
   tagline: 'Study book for Go developers',
   heroLede:
-    'Sixteen lessons that translate what you already write in Go into Blood, with interactive diagrams, runnable examples and six labs for the rules the compiler enforces.',
+    'Sixteen guided chapters that translate what you already write in Go into Blood. Each chapter pairs a reading-paced transcript with animated code, runnable examples, embedded labs and a checkpoint.',
   repoUrl: 'https://github.com/abeb021/interactive-blood',
   portfolioUrl: 'https://abeb.tech',
   author: 'Albert',

@@ -22,7 +22,7 @@ export interface CodeBlock {
   output?: string;
 }
 
-/** The same job in Go and Blood, shown side by side. */
+/** The same job in Go and Blood. */
 export interface CodeCompare {
   go: CodeBlock;
   blood: CodeBlock;
@@ -51,7 +51,8 @@ export interface CommandHint {
   command: string;
 }
 
-export interface Lesson {
+/** Source lesson content. Compiled into a guided Chapter with sections by chapters.ts. */
+export interface LessonSeed {
   id: string;
   order: number;
   level: LevelId;
@@ -60,7 +61,7 @@ export interface Lesson {
   subtitle: string;
   minutes: number;
   objectives: string[];
-  /** Key in the visual registry (src/visuals/registry.tsx). */
+  /** Key in the visual spec registry (src/visuals/specs.ts). */
   diagram: string;
   scenes: Scene[];
   checkpoint: Checkpoint;
@@ -69,11 +70,100 @@ export interface Lesson {
   commands?: CommandHint[];
 }
 
-export interface LabEntry {
+/* ── guided chapter model ─────────────────────────────────────────────── */
+
+export type AnnotationKind = 'mark' | 'cursor' | 'glow' | 'squiggle';
+
+export interface CodeAnnotation {
+  /** Text within the line to highlight. */
+  pattern: string;
+  line?: string;
+  kind: AnnotationKind;
+}
+
+export interface CodeLineDef {
+  id: string;
+  /** Line text; `{{slot}}` placeholders are replaced by the current slot value. */
+  template: string;
+}
+
+export interface CodeSlotDef {
+  initial: string;
+  final: string;
+}
+
+export interface CodeFlowStep {
+  /** Transcript word that triggers the step. */
+  at: string;
+  nth?: number;
+  after?: string;
+  offset?: number;
+  /** Resolved word index cached at data-build time. */
+  triggerIndex?: number;
+  reveal?: string[];
+  focus?: string[];
+  annotations?: CodeAnnotation[];
+  slots?: Record<string, string>;
+  label?: string;
+}
+
+export interface AnimatedCodeDef {
+  lang: string;
+  label: string;
+  /** Full final source. Run/Edit/Copy operate on this complete example. */
+  source: string;
+  lines: CodeLineDef[];
+  slots: Record<string, CodeSlotDef>;
+  baseRevealed: string[];
+  baseFocus?: string[];
+  flow: CodeFlowStep[];
+  runnable?: boolean;
+  output?: string;
+}
+
+export type SectionKind = 'content' | 'checkpoint' | 'lab';
+
+export interface LabMeta {
   id: string;
   title: string;
   level: LevelId;
   concept: string;
   blurb: string;
+}
+
+export interface Section {
+  id: string;
+  title: string;
+  kind: SectionKind;
+  /** Markdown transcript read at a deterministic pace; drives word highlighting and code steps. */
+  transcript: string;
+  /** Final code example and its animated, word-triggered presentation. */
+  code?: AnimatedCodeDef;
+  /** Original Go/Blood comparison, when the scene had one. */
+  compare?: CodeCompare;
+  /** Index of the scene this section came from (0..3), used by the optional concept map. */
+  sceneIndex?: number;
+  labId?: string;
+  checkpoint?: Checkpoint;
+  commands?: CommandHint[];
+}
+
+export interface Chapter {
+  id: string;
+  order: number;
+  level: LevelId;
+  concept: string;
+  title: string;
+  subtitle: string;
+  minutes: number;
+  objectives: string[];
+  diagram: string;
+  labId?: string;
+  commands?: CommandHint[];
+  checkpoint: Checkpoint;
+  sections: Section[];
+}
+
+export interface LabEntry extends LabMeta {
   component: ComponentType;
 }

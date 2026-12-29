@@ -5,21 +5,21 @@ import { ContentsSheet } from './components/ContentsSheet';
 import { Home } from './components/Home';
 import { LabPage, LabsPage } from './components/Labs';
 import { Topbar } from './components/Topbar';
-import { LESSONS, LEVELS } from './data';
+import { CHAPTERS, LEVELS } from './data';
 import { LABS } from './labs/registry';
 import { useAccent } from './hooks/useAccent';
 import { routeKey, useHashRoute } from './hooks/useHashRoute';
 import { useProgress } from './hooks/useProgress';
 
-const LessonPlayer = lazy(() =>
-  import('./components/LessonPlayer').then((module) => ({ default: module.LessonPlayer })),
+const ChapterPlayer = lazy(() =>
+  import('./components/ChapterPlayer').then((module) => ({ default: module.ChapterPlayer })),
 );
 
 const PlaygroundPage = lazy(() =>
   import('./components/Playground').then((module) => ({ default: module.PlaygroundPage })),
 );
 
-const orderedLessons = [...LESSONS].sort((a, b) => a.order - b.order);
+const orderedChapters = [...CHAPTERS].sort((a, b) => a.order - b.order);
 
 function NotFound({ message }: { message: string }) {
   return (
@@ -29,7 +29,7 @@ function NotFound({ message }: { message: string }) {
         <p>{message}</p>
         <div className="hero-actions">
           <a className="btn btn-primary" href="#/">
-            All lessons
+            All chapters
           </a>
           <a className="btn btn-ghost" href="#/playground">
             Playground
@@ -60,37 +60,40 @@ export default function App() {
   if (route.name === 'home') {
     page = (
       <Home
-        lessons={orderedLessons}
+        chapters={orderedChapters}
         levels={LEVELS}
         labs={LABS}
         progress={progress.state}
         accent={accent}
         search={route.search}
+        onReset={progress.reset}
       />
     );
   } else if (route.name === 'lesson') {
-    const lesson = orderedLessons.find((item) => item.id === route.id);
-    page = lesson ? (
-      <LessonPlayer
-        key={lesson.id}
-        lesson={lesson}
-        lessons={orderedLessons}
+    const chapter = orderedChapters.find((item) => item.id === route.id);
+    page = chapter ? (
+      <ChapterPlayer
+        key={chapter.id}
+        chapter={chapter}
+        chapters={orderedChapters}
         levels={LEVELS}
         labs={LABS}
         progress={progress.state}
+        initialSearch={route.search}
         onComplete={progress.markComplete}
         onQuiz={progress.recordQuiz}
-        onLast={progress.setLast}
+        onSetPosition={progress.setPosition}
+        onSeen={progress.markSeen}
       />
     ) : (
-      <NotFound message="There is no lesson at this address." />
+      <NotFound message="There is no chapter at this address." />
     );
   } else if (route.name === 'labs') {
     page = <LabsPage labs={LABS} levels={LEVELS} />;
   } else if (route.name === 'lab') {
     const lab = LABS[route.id];
     page = lab ? (
-      <LabPage lab={lab} labs={LABS} levels={LEVELS} lessons={orderedLessons} />
+      <LabPage lab={lab} labs={LABS} levels={LEVELS} lessons={orderedChapters} />
     ) : (
       <NotFound message="There is no lab at this address." />
     );
@@ -112,7 +115,7 @@ export default function App() {
       <ContentsSheet
         open={contentsOpen}
         onClose={() => setContentsOpen(false)}
-        lessons={orderedLessons}
+        lessons={orderedChapters}
         levels={LEVELS}
         labs={LABS}
         route={route}

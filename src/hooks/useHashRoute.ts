@@ -14,7 +14,7 @@ export function parseRoute(hash: string): Route {
   const clean = pathPart.replace(/\/+$/, '');
   if (!clean) return { name: 'home', search };
   const parts = clean.split('/');
-  if (parts[0] === 'lesson' && parts[1]) {
+  if ((parts[0] === 'lesson' || parts[0] === 'chapter' || parts[0] === 'chapters') && parts[1]) {
     return { name: 'lesson', id: decodeURIComponent(parts[1]), search };
   }
   if (parts[0] === 'labs') {
