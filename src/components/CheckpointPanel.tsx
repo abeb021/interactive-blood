@@ -114,8 +114,8 @@ export function CheckpointPanel({
       </section>
 
       {chapter.commands && chapter.commands.length > 0 && (
-        <section className="command-section" aria-label="Commands">
-          <h2>Commands</h2>
+        <details className="command-section">
+          <summary>Commands</summary>
           <div className="command-list">
             {chapter.commands.map((item) => (
               <div className="command-row" key={item.command}>
@@ -124,7 +124,7 @@ export function CheckpointPanel({
               </div>
             ))}
           </div>
-        </section>
+        </details>
       )}
     </div>
   );

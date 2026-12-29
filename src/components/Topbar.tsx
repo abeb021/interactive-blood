@@ -1,34 +1,40 @@
 import { BOOK } from '../book';
 
-export function Topbar({
-  contentsOpen,
-  onToggleContents,
-}: {
-  contentsOpen: boolean;
-  onToggleContents: () => void;
-}) {
+export function Topbar() {
   return (
-    <header className="topbar">
-      <div className="topbar-inner">
-        <a className="brand" href="#/" aria-label="Blood study book, cover">
-          Blood <span>study book</span>
+    <header className="site-nav">
+      <a className="site-brand" href="#/" aria-label="Blood study book home">
+        Blood
+      </a>
+      <nav className="site-nav-links" aria-label="Primary">
+        <a href="#/">Chapters</a>
+        <a href="#/labs">Labs</a>
+        <a href="#/playground">Playground</a>
+        <a href={BOOK.repoUrl} target="_blank" rel="noopener noreferrer">
+          GitHub
         </a>
-        <nav className="topnav" aria-label="Primary">
-          <a href="#/playground">Playground</a>
-          <a className="hide-sm" href={BOOK.repoUrl} target="_blank" rel="noopener noreferrer">
-            GitHub
-          </a>
-          <button
-            type="button"
-            className="contents-trigger"
-            onClick={onToggleContents}
-            aria-expanded={contentsOpen}
-            aria-controls="contents-sheet"
-          >
-            Contents
-          </button>
-        </nav>
-      </div>
+      </nav>
     </header>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="site-footer">
+      <span>
+        By {BOOK.author}. Unofficial guide to Blood {BOOK.bloodVersion}.
+      </span>
+      <nav aria-label="Sources">
+        <a href="https://blood-lang-book.netlify.app/" target="_blank" rel="noopener noreferrer">
+          Blood Book
+        </a>
+        <a href="https://github.com/anomalyco/blood" target="_blank" rel="noopener noreferrer">
+          Blood repo
+        </a>
+        <a href={BOOK.repoUrl} target="_blank" rel="noopener noreferrer">
+          GitHub
+        </a>
+      </nav>
+    </footer>
   );
 }

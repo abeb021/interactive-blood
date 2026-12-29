@@ -1,13 +1,11 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { BOOK } from './book';
-import { ContentsSheet } from './components/ContentsSheet';
 import { Home } from './components/Home';
 import { LabPage, LabsPage } from './components/Labs';
-import { Topbar } from './components/Topbar';
+import { SiteFooter, Topbar } from './components/Topbar';
 import { CHAPTERS, LEVELS } from './data';
 import { LABS } from './labs/registry';
-import { useAccent } from './hooks/useAccent';
 import { routeKey, useHashRoute } from './hooks/useHashRoute';
 import { useProgress } from './hooks/useProgress';
 
@@ -29,7 +27,7 @@ function NotFound({ message }: { message: string }) {
         <p>{message}</p>
         <div className="hero-actions">
           <a className="btn btn-primary" href="#/">
-            All chapters
+            Chapters
           </a>
           <a className="btn btn-ghost" href="#/playground">
             Playground
@@ -42,9 +40,7 @@ function NotFound({ message }: { message: string }) {
 
 export default function App() {
   const route = useHashRoute();
-  const [accent, setAccent] = useAccent();
   const progress = useProgress();
-  const [contentsOpen, setContentsOpen] = useState(false);
   const key = routeKey(route);
 
   useEffect(() => {
@@ -52,7 +48,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    setContentsOpen(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [key]);
 
@@ -62,10 +57,7 @@ export default function App() {
       <Home
         chapters={orderedChapters}
         levels={LEVELS}
-        labs={LABS}
         progress={progress.state}
-        accent={accent}
-        search={route.search}
         onReset={progress.reset}
       />
     );
@@ -73,10 +65,9 @@ export default function App() {
     const chapter = orderedChapters.find((item) => item.id === route.id);
     page = chapter ? (
       <ChapterPlayer
-        key={chapter.id}
+        key={`${chapter.id}:${route.search}`}
         chapter={chapter}
         chapters={orderedChapters}
-        levels={LEVELS}
         labs={LABS}
         progress={progress.state}
         initialSearch={route.search}
@@ -86,7 +77,9 @@ export default function App() {
         onSeen={progress.markSeen}
       />
     ) : (
-      <NotFound message="There is no chapter at this address." />
+      <div className="site-section">
+        <NotFound message="There is no chapter at this address." />
+      </div>
     );
   } else if (route.name === 'labs') {
     page = <LabsPage labs={LABS} levels={LEVELS} />;
@@ -103,55 +96,32 @@ export default function App() {
     page = <NotFound message="That page does not exist." />;
   }
 
+  if (route.name === 'lesson') {
+    return (
+      <>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
+        <main id="main" className="chapter-main">
+          <Suspense fallback={<div className="page-loading">Loading…</div>}>{page}</Suspense>
+        </main>
+      </>
+    );
+  }
+
+  const wide = route.name === 'labs' || route.name === 'lab' || route.name === 'playground';
   return (
     <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <Topbar
-        contentsOpen={contentsOpen}
-        onToggleContents={() => setContentsOpen((open) => !open)}
-      />
-      <ContentsSheet
-        open={contentsOpen}
-        onClose={() => setContentsOpen(false)}
-        lessons={orderedChapters}
-        levels={LEVELS}
-        labs={LABS}
-        route={route}
-        completed={progress.state.completed}
-        accent={accent}
-        onAccent={setAccent}
-      />
-      <main id="main">
-        <Suspense
-          fallback={
-            <div className="container page-loading" role="status">
-              Loading…
-            </div>
-          }
-        >
-          {page}
-        </Suspense>
-      </main>
-      <footer className="site-footer">
-        <div className="container footer-inner">
-          <p>
-            By {BOOK.author}. Unofficial guide to Blood {BOOK.bloodVersion}.
-          </p>
-          <nav aria-label="Sources">
-            <a href="https://blood-lang-book.netlify.app/" target="_blank" rel="noopener noreferrer">
-              Blood Book
-            </a>
-            <a href="https://github.com/anomalyco/blood" target="_blank" rel="noopener noreferrer">
-              Blood repository
-            </a>
-            <a href={BOOK.repoUrl} target="_blank" rel="noopener noreferrer">
-              GitHub
-            </a>
-          </nav>
-        </div>
-      </footer>
+      <div className={`site-shell${wide ? ' is-wide' : ''}`}>
+        <Topbar />
+        <main id="main" className="site-main">
+          <Suspense fallback={<div className="page-loading">Loading…</div>}>{page}</Suspense>
+        </main>
+        <SiteFooter />
+      </div>
     </>
   );
 }

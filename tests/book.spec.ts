@@ -3,103 +3,102 @@ import { test, expect } from './fixtures';
 const hashOf = (page: import('@playwright/test').Page) => new URL(page.url()).hash;
 
 test.describe('cover', () => {
-  test('renders the wave field, Blood accent and all lessons', async ({ page }) => {
+  test('renders the minimal Blood cover with all 16 chapters', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.hero-title')).toHaveText('Blood');
-    await expect(page.locator('canvas.wave-field')).toHaveCount(1);
+    await expect(page.locator('.site-brand')).toHaveText('Blood');
+    await expect(page.locator('canvas.dot-grid')).toBeVisible();
+    await expect(page.locator('.hero-badge')).toBeVisible();
     await expect(page.locator('.lesson-row')).toHaveCount(16);
+    await expect(page.locator('.level-heading')).toHaveCount(3);
+    await expect(page.locator('.level-heading').first()).toHaveText('From Go to Blood');
+    await expect(page.locator('.chapter-progress-ring')).toHaveCount(16);
+    await expect(page.locator('.welcome-banner')).toContainText('Learn Blood by reading a little');
 
-    const state = await page.evaluate(() => {
-      const canvas = document.querySelector<HTMLCanvasElement>('canvas.wave-field');
-      const rect = canvas?.getBoundingClientRect();
+    // The old inherited chrome is gone.
+    await expect(page.locator('canvas.wave-field')).toHaveCount(0);
+    await expect(page.locator('.hero-title')).toHaveCount(0);
+    await expect(page.locator('.contents-trigger')).toHaveCount(0);
+
+    const style = await page.evaluate(() => {
+      const body = getComputedStyle(document.body);
       return {
+        background: body.backgroundColor,
+        color: body.color,
+        font: body.fontFamily,
+        ink: getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(),
         accent: getComputedStyle(document.documentElement).getPropertyValue('--link').trim(),
-        canvasWidth: canvas?.width ?? 0,
-        canvasHeight: canvas?.height ?? 0,
-        cssWidth: rect?.width ?? 0,
       };
     });
-    expect(state.accent).toBe('#dc1f3a');
-    expect(state.canvasWidth).toBeGreaterThan(0);
-    expect(state.canvasHeight).toBeGreaterThan(0);
-    expect(state.cssWidth).toBeGreaterThan(0);
+    expect(style.background).toBe('rgb(0, 0, 0)');
+    expect(style.color).toBe('rgb(241, 239, 232)');
+    expect(style.ink).toBe('#f1efe8');
+    expect(style.accent).toBe('#dc1f3a');
+    expect(style.font).toContain('Commit Mono');
   });
 
-  test('level and topic filters live in the URL and survive reload', async ({ page }) => {
+  test('chapter list navigation, progress, Continue and reset work', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Level 2', exact: true }).click();
-    await expect(page.locator('.lesson-row')).toHaveCount(6);
-    expect(hashOf(page)).toContain('level=ownership');
+    await expect(page.locator('.continue-link')).toContainText(/Get started|All caught up/);
+    await expect(page.locator('.site-nav-links')).toContainText('Labs');
+    await expect(page.locator('.site-nav-links')).toContainText('Playground');
+    await expect(page.locator('.site-nav-links')).toContainText('GitHub');
+    await expect(page.locator('.site-footer')).toContainText('Blood Book');
 
-    await page.locator('.curriculum-controls select').selectOption({ label: 'Failures' });
-    await expect(page.locator('.lesson-row')).toHaveCount(1);
-    await expect(page.locator('.lesson-row-title')).toHaveText('Failures without nil');
-    expect(hashOf(page)).toContain('topic=Failures');
+    await page.goto('/#/lesson/bridge?section=checkpoint');
+    await page.waitForSelector('.checkpoint');
+    await page.locator('.quiz-option').nth(2).click();
+    await page.getByRole('button', { name: 'Check answer', exact: true }).click();
+    await expect(page.locator('.feedback')).toContainText('Correct. Lesson complete.');
 
-    await page.reload();
-    await expect(page.locator('.lesson-row')).toHaveCount(1);
-    await expect(page.locator('.curriculum-controls select')).toHaveValue('Failures');
+    await page.getByRole('link', { name: 'Go home', exact: true }).click();
+    await expect(page).toHaveURL(/#\/$/);
+    const continueLink = page.getByRole('link', { name: /Continue/ });
+    await expect(continueLink).toBeVisible();
+    await expect(continueLink).toHaveAttribute('href', /#\/lesson\/bridge\?section=checkpoint/);
+    const firstRow = page.locator('.lesson-row').first();
+    await expect(firstRow.locator('.chapter-row-count')).toHaveText('Done');
+    await expect(page.locator('.home-reset')).toBeVisible();
 
-    await page.getByRole('button', { name: 'All levels', exact: true }).click();
-    await page.locator('.curriculum-controls select').selectOption('all');
-    await expect(page.locator('.lesson-row')).toHaveCount(16);
-    await expect.poll(() => hashOf(page)).toBe('#/');
+    await continueLink.click();
+    await expect(page.locator('.chapter-page')).toHaveAttribute('data-section-kind', 'checkpoint');
+    await expect(page.locator('.explanation')).toBeVisible();
+
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Reset progress', exact: true }).click();
+    await expect(page.locator('.continue-link')).toContainText('Get started');
+    await expect(page.locator('.lesson-row').first().locator('.chapter-row-count')).toHaveText('0/6');
+    await expect(page.locator('.home-reset')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('study-progress-blood'))).not.toContain('"bridge":true');
   });
 
-  test('contents sheet handles accent persistence and closes', async ({ page }) => {
+  test('site links navigate to labs and playground', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Contents', exact: true }).click();
-    await expect(page.locator('.contents-sheet.is-open')).toHaveCount(1);
-    expect(await page.locator('.contents-list li a').count()).toBeGreaterThanOrEqual(16);
-
-    await page.getByRole('button', { name: 'Green', exact: true }).click();
-    await expect
-      .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--link').trim()))
-      .toBe('#58D68D');
-
-    await page.reload();
-    await expect
-      .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--link').trim()))
-      .toBe('#58D68D');
-
-    await page.getByRole('button', { name: 'Contents', exact: true }).click();
-    await page.getByRole('button', { name: 'Blood red', exact: true }).click();
-    await expect
-      .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--link').trim()))
-      .toBe('#dc1f3a');
-    await page.getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(page.locator('.contents-sheet.is-open')).toHaveCount(0);
-
-    await page.getByRole('button', { name: 'Contents', exact: true }).click();
-    await expect(page.locator('.contents-sheet.is-open')).toHaveCount(1);
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.contents-sheet.is-open')).toHaveCount(0);
-
-    await page.getByRole('button', { name: 'Contents', exact: true }).click();
-    await page.locator('.contents-sheet').getByRole('link', { name: /Playground/ }).click();
+    await page.locator('.site-nav-links').getByRole('link', { name: 'Labs', exact: true }).click();
+    await expect(page).toHaveURL(/#\/labs$/);
+    await expect(page.locator('.page-head h1')).toHaveText('Labs');
+    await page.locator('.site-nav-links').getByRole('link', { name: 'Playground', exact: true }).click();
     await expect(page).toHaveURL(/#\/playground$/);
-    await expect(page.locator('.contents-sheet.is-open')).toHaveCount(0);
+    await expect(page.locator('.page-head h1')).toHaveText('Playground');
+    expect(hashOf(page)).toBe('#/playground');
   });
-});
 
-test.describe('desktop layout', () => {
-  const pages = [
-    '/',
-    '/#/lesson/bridge',
-    '/#/playground',
-    '/#/labs',
-    '/#/labs/translator',
-    '/#/labs/overflow',
-    '/#/labs/ownership',
-    '/#/labs/failures',
-    '/#/labs/services',
-    '/#/labs/model',
-  ];
-
-  test('no page overflows horizontally', async ({ page }) => {
+  test('desktop pages do not overflow horizontally', async ({ page }) => {
+    const pages = [
+      '/',
+      '/#/lesson/bridge',
+      '/#/lesson/ownership',
+      '/#/playground',
+      '/#/labs',
+      '/#/labs/translator',
+      '/#/labs/overflow',
+      '/#/labs/ownership',
+      '/#/labs/failures',
+      '/#/labs/services',
+      '/#/labs/model',
+    ];
     for (const path of pages) {
       await page.goto(path);
-      await page.waitForTimeout(150);
+      await page.waitForTimeout(120);
       const metrics = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,

@@ -2,24 +2,20 @@ import { forwardRef } from 'react';
 import type { Section } from '../data/types';
 import type { TranscriptBlock, WordTiming } from '../lib/timeline';
 
+function wordState(word: WordTiming, active: boolean, time: number): 'active' | 'past' | 'upcoming' | undefined {
+  if (!active) return undefined;
+  if (time >= word.end) return 'past';
+  if (time >= word.start) return 'active';
+  return 'upcoming';
+}
+
 function wordClass(word: WordTiming, active: boolean, time: number): string {
   const classes = ['word'];
   if (word.bold) classes.push('is-bold');
   if (word.italic) classes.push('is-italic');
   if (word.code) classes.push('is-code');
-  if (active) {
-    if (time >= word.end) classes.push('is-past');
-    else if (time >= word.start) classes.push('is-active');
-    else classes.push('is-upcoming');
-  }
+  if (active) classes.push(`is-${wordState(word, active, time)}`);
   return classes.join(' ');
-}
-
-function wordState(word: WordTiming, active: boolean, time: number): string | undefined {
-  if (!active) return undefined;
-  if (time >= word.end) return 'past';
-  if (time >= word.start) return 'active';
-  return 'upcoming';
 }
 
 function Words({
@@ -80,14 +76,12 @@ export const TranscriptSection = forwardRef<
       id={`section-${section.id}`}
       data-section-id={section.id}
       data-kind={section.kind}
+      data-index={sectionIndex}
       className={`transcript-section${active ? ' is-active' : ''}`}
       aria-current={active ? 'step' : undefined}
+      onClick={onActivate}
     >
-      <h2 className="transcript-title">
-        <button type="button" className="transcript-heading" onClick={onActivate}>
-          {section.title}
-        </button>
-      </h2>
+      <h2 className="transcript-title">{section.title}</h2>
       <div className="transcript-body">
         {groups.map((group, groupIndex) => {
           if (group.list) {
@@ -95,12 +89,7 @@ export const TranscriptSection = forwardRef<
               <ul className="transcript-list" key={groupIndex}>
                 {group.blocks.map((block) => (
                   <li key={block.index}>
-                    <Words
-                      words={block.words}
-                      active={active}
-                      time={time}
-                      onWordClick={onWordClick}
-                    />
+                    <Words words={block.words} active={active} time={time} onWordClick={onWordClick} />
                   </li>
                 ))}
               </ul>
@@ -113,9 +102,6 @@ export const TranscriptSection = forwardRef<
           ));
         })}
       </div>
-      <span className="sr-only">
-        Section {sectionIndex + 1}. {section.title}.
-      </span>
     </section>
   );
 });

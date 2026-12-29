@@ -164,6 +164,32 @@ function groupLineIndexes(lines: string[], lang: string): number[][] {
   return groups.length ? groups : [lines.map((_, index) => index)];
 }
 
+
+/** Merge adjacent groups so a section never needs more than `maxGroups` reveal chunks. */
+function mergeGroups(groups: number[][], maxGroups: number): number[][] {
+  if (groups.length <= maxGroups) return groups;
+  const merged: number[][] = [];
+  const totalLines = groups.reduce((sum, group) => sum + group.length, 0);
+  let lineCursor = 0;
+  let groupIndex = 0;
+  for (let chunk = 0; chunk < maxGroups; chunk += 1) {
+    const target = Math.round(((chunk + 1) * totalLines) / maxGroups);
+    const bucket: number[] = [];
+    while (groupIndex < groups.length) {
+      bucket.push(...groups[groupIndex]);
+      lineCursor += groups[groupIndex].length;
+      groupIndex += 1;
+      if (lineCursor >= target && chunk < maxGroups - 1) break;
+    }
+    if (bucket.length) merged.push(bucket);
+  }
+  while (groupIndex < groups.length) {
+    merged[merged.length - 1].push(...groups[groupIndex]);
+    groupIndex += 1;
+  }
+  return merged;
+}
+
 function candidateTokens(group: string[]): string[] {
   const scored: { token: string; score: number }[] = [];
   const text = group.join('\n');
@@ -259,7 +285,9 @@ export function animateCode(sourceInput: string, options: AnimateOptions): Anima
   const flow: { step: CodeFlowStep; order: number }[] = [];
   let order = 0;
 
-  const groups = groupLineIndexes(lines, options.lang);
+  const morphs = options.morphs ?? [];
+  const maxGroups = morphs.length === 0 ? 4 : Math.max(1, 4 - morphs.length);
+  const groups = mergeGroups(groupLineIndexes(lines, options.lang), maxGroups);
   const parsed = parseTranscript(options.transcript);
   const words = parsed.words;
 
@@ -289,8 +317,6 @@ export function animateCode(sourceInput: string, options: AnimateOptions): Anima
   // Apply morphs as slots in line templates.
   const templates = [...lines];
   const slots: Record<string, CodeSlotDef> = {};
-  const morphs = options.morphs ?? [];
-  const lineRevealTrigger = new Map<string, number>();
   // Which group reveals which line → trigger index of that reveal.
   const groupTriggerById = new Map<string, number>();
   for (const item of flow) {
@@ -332,7 +358,7 @@ export function animateCode(sourceInput: string, options: AnimateOptions): Anima
   }));
 
   // Final step: clear spotlight so the complete example reads as one listing.
-  if (words.length) {
+  if (words.length && flow.length < 4) {
     const lastIndex = words.length - 1;
     flow.push({
       order: order++,

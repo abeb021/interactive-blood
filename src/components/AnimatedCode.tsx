@@ -1,14 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { AnimatedCodeDef, CodeAnnotation, CodeLineDef } from '../data/types';
-import { detectBloodMode, runBlood } from '../lib/bloodRuntime';
-import type { BloodRunResult } from '../lib/bloodRuntime';
+import { resolveTemplate } from '../data/animate';
 import { highlight } from '../lib/highlight';
 import type { HighlightToken } from '../lib/highlight';
-import { openInPlayground } from '../lib/playground';
-import { resolveTemplate } from '../data/animate';
-import { BloodOutput } from './BloodOutput';
-import { useCopy } from './CodeBlock';
+import { IconCursorPointer } from './icons';
 
 export interface CodeFrame {
   revealed: Set<string>;
@@ -37,6 +33,8 @@ export function frameAtStep(code: AnimatedCodeDef, step: number): CodeFrame {
   }
   return { revealed, focus, annotations, slots };
 }
+
+const LINE_HEIGHT_EM = 1.78;
 
 interface PositionedToken extends HighlightToken {
   start: number;
@@ -73,7 +71,7 @@ function renderRange(tokens: PositionedToken[], from: number, to: number) {
   return nodes;
 }
 
-function AnnotatedLineContent({
+function LineContent({
   text,
   lang,
   annotation,
@@ -99,26 +97,17 @@ function AnnotatedLineContent({
     );
   }
   const matchIndex = text.indexOf(annotation.pattern);
-  if (matchIndex < 0) {
-    return (
-      <>
-        {tokens.map((token, index) =>
-          token.cls ? (
-            <span key={index} className={token.cls}>
-              {token.text}
-            </span>
-          ) : (
-            <span key={index}>{token.text}</span>
-          ),
-        )}
-      </>
-    );
-  }
+  if (matchIndex < 0) return <LineContent text={text} lang={lang} />;
   const end = matchIndex + annotation.pattern.length;
   return (
     <>
       {renderRange(tokens, 0, matchIndex)}
-      <mark className={`code-annotation is-${annotation.kind}`} data-annotation={annotation.kind}>
+      <mark
+        key={`${annotation.kind}-${annotation.pattern}`}
+        className={`code-annotation is-${annotation.kind}`}
+        data-annotation={annotation.kind}
+      >
+        {annotation.kind === 'cursor' && <IconCursorPointer size={13} className="code-cursor-icon" />}
         {renderRange(tokens, matchIndex, end)}
       </mark>
       {renderRange(tokens, end, text.length)}
@@ -126,111 +115,76 @@ function AnnotatedLineContent({
   );
 }
 
-export function AnimatedCode({
-  code,
-  step,
-}: {
-  code: AnimatedCodeDef;
-  step: number;
-}) {
-  const { copied, copy } = useCopy();
-  const [phase, setPhase] = useState<'idle' | 'running' | 'done'>('idle');
-  const [result, setResult] = useState<BloodRunResult | null>(null);
+export function AnimatedCode({ code, step }: { code: AnimatedCodeDef; step: number }) {
   const frame = useMemo(() => frameAtStep(code, step), [code, step]);
+  const visibleIds = useMemo(
+    () => code.lines.filter((line) => frame.revealed.has(line.id)).map((line) => line.id),
+    [code.lines, frame.revealed],
+  );
+  const lastY = useRef(new Map<string, number>());
+  visibleIds.forEach((id, index) => lastY.current.set(id, index));
 
-  const visibleLines = useMemo(() => {
-    const lines = code.lines.filter((line) => frame.revealed.has(line.id));
-    return lines.map((line) => ({
-      line,
-      text: resolveTemplate(line.template, frame.slots),
-      hasSlot: line.template.includes('{{'),
-    }));
-  }, [code.lines, frame.revealed, frame.slots]);
-
-  let freeAnnotationUsed = false;
-  const resolvedAnnotations = new Map<string, CodeAnnotation>();
-  for (const item of visibleLines) {
-    let annotation = item.line.id
-      ? frame.annotations.find((entry) => entry.line === item.line.id && item.text.includes(entry.pattern))
-      : undefined;
-    if (!annotation && !freeAnnotationUsed) {
-      annotation = frame.annotations.find((entry) => !entry.line && item.text.includes(entry.pattern));
-      if (annotation) freeAnnotationUsed = true;
-    }
-    if (annotation) resolvedAnnotations.set(item.line.id, annotation);
+  const visibleText = new Map<string, string>();
+  for (const line of code.lines) {
+    if (frame.revealed.has(line.id)) visibleText.set(line.id, resolveTemplate(line.template, frame.slots));
   }
 
-  const run = async () => {
-    if (!code.runnable || phase === 'running') return;
-    setPhase('running');
-    setResult(null);
-    const res = await runBlood(code.source, detectBloodMode(code.source));
-    setResult(res);
-    setPhase('done');
-  };
+  const resolvedAnnotations = new Map<string, CodeAnnotation>();
+  let freeUsed = false;
+  for (const line of code.lines) {
+    if (!frame.revealed.has(line.id)) continue;
+    const text = visibleText.get(line.id) ?? '';
+    let annotation = frame.annotations.find(
+      (entry) => entry.line === line.id && text.includes(entry.pattern),
+    );
+    if (!annotation && !freeUsed) {
+      annotation = frame.annotations.find((entry) => !entry.line && text.includes(entry.pattern));
+      if (annotation) freeUsed = true;
+    }
+    if (annotation) resolvedAnnotations.set(line.id, annotation);
+  }
 
   const focusSet = frame.focus ? new Set(frame.focus) : null;
-  const canEdit = code.lang === 'blood' && code.runnable;
+  const heightEm = Math.max(1, visibleIds.length) * LINE_HEIGHT_EM;
 
   return (
-    <div className="animated-code" data-step={step}>
-      <div className="code-head">
-        <span className="mono code-name">{code.label}</span>
-        <div className="code-actions">
-          {code.runnable && code.lang === 'blood' && (
-            <>
-              <button
-                type="button"
-                className="code-action is-run"
-                onClick={() => void run()}
-                disabled={phase === 'running'}
-                title="Run the full example in a throwaway browser worker with a teaching interpreter."
-              >
-                {phase === 'running' ? 'Running…' : 'Run'}
-              </button>
-              {canEdit && (
-                <button
-                  type="button"
-                  className="code-action"
-                  onClick={() => openInPlayground(code.source)}
-                  title="Open the full example in the Playground"
-                >
-                  Edit
-                </button>
-              )}
-            </>
-          )}
-          <button
-            type="button"
-            className="code-action"
-            onClick={() => void copy(code.source)}
-            aria-live="polite"
-          >
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-        </div>
-      </div>
+    <div className="animated-code" data-step={step} data-steps={code.flow.length}>
       <pre className="animated-code-pre" tabIndex={0} aria-label={`${code.label} animated code`}>
-        <code>
-          {visibleLines.map(({ line, text, hasSlot }) => {
-            const dimmed = Boolean(focusSet && !focusSet.has(line.id));
-            const annotation = resolvedAnnotations.get(line.id);
+        <code className="animated-code-lines" style={{ height: `${heightEm}em` }}>
+          {code.lines.map((line) => {
+            const visible = frame.revealed.has(line.id);
+            const text = resolveTemplate(line.template, frame.slots);
+            const visibleIndex = visibleIds.indexOf(line.id);
+            const y = visible ? visibleIndex : (lastY.current.get(line.id) ?? 0);
+            const dimmed = visible && focusSet !== null && !focusSet.has(line.id);
+            const annotation = visible ? resolvedAnnotations.get(line.id) : undefined;
             return (
               <span
                 key={line.id}
-                className={`animated-code-line${dimmed ? ' is-dimmed' : ''}${hasSlot ? ' has-slot' : ''}`}
+                className={`animated-code-line${visible ? ' is-visible' : ' is-hidden'}${
+                  dimmed ? ' is-dimmed' : ''
+                }${line.template.includes('{{') ? ' has-slot' : ''}`}
                 data-line-id={line.id}
+                data-visible={visible ? 'true' : 'false'}
+                aria-hidden={!visible}
+                style={{
+                  transform: `translateY(${y * LINE_HEIGHT_EM}em)`,
+                  opacity: visible ? (dimmed ? 0.28 : 1) : 0,
+                  filter: visible ? 'blur(0px)' : 'blur(3px)',
+                }}
               >
                 <span key={`${line.id}-${text}`} className="animated-code-line-text">
-                  <AnnotatedLineContent text={text || ' '} lang={code.lang} annotation={annotation} />
+                  {visible ? (
+                    <LineContent text={text || ' '} lang={code.lang} annotation={annotation} />
+                  ) : (
+                    text || ' '
+                  )}
                 </span>
-                {'\n'}
               </span>
             );
           })}
         </code>
       </pre>
-      {phase === 'done' && result && <BloodOutput result={result} />}
     </div>
   );
 }
