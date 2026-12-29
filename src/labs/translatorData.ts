@@ -10,7 +10,6 @@ export interface TranslateStep {
 export interface TranslateSample {
   id: string;
   label: string;
-  tagline: string;
   go: string;
   blood: string;
   steps: TranslateStep[];
@@ -20,7 +19,6 @@ export const TRANSLATE_SAMPLES: TranslateSample[] = [
   {
     id: 'hello',
     label: 'Hello, world',
-    tagline: 'package → namespace · fmt → Stdio',
     go: `package main
 
 import "fmt"
@@ -75,7 +73,6 @@ test "greets Go" {
   {
     id: 'variables',
     label: 'Variables & types',
-    tagline: ':= → let · []int → Vec<u64>',
     go: `package main
 
 import "fmt"
@@ -132,7 +129,6 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
   {
     id: 'errors',
     label: 'Errors',
-    tagline: '(T, error) → fails { E } · ?',
     go: `package main
 
 import (
@@ -204,7 +200,6 @@ test "both paths" {
   {
     id: 'services',
     label: 'Interfaces → services',
-    tagline: 'interface + fake → service + layer + provide',
     go: `package main
 
 import (
@@ -272,7 +267,6 @@ pub fn main() needs { std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError } {
   {
     id: 'slices',
     label: 'Slices & views',
-    tagline: '[]int → [u64] · append → push / move',
     go: `package main
 
 import "fmt"
@@ -341,7 +335,6 @@ test "one function, many sources" {
   {
     id: 'concurrency',
     label: 'Goroutines → scopes',
-    tagline: 'go + WaitGroup → scope + fork + join',
     go: `package main
 
 import (
@@ -409,7 +402,6 @@ test "at most two at a time" {
   {
     id: 'modeling',
     label: 'Structs & enums',
-    tagline: 'struct + switch → enum + exhaustive match',
     go: `package main
 
 import "fmt"
@@ -484,7 +476,6 @@ test "each shape" {
   {
     id: 'testing',
     label: 'Tests',
-    tagline: 'TestX(t *testing.T) → test "..." { assert }',
     go: `package slug_test
 
 import (

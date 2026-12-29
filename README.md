@@ -1,42 +1,51 @@
 # Interactive Blood Study Book
 
-**From Go to Blood.** A browser-based study book for Go developers learning [Blood](https://github.com/anomalyco/blood): concepts are split into three levels, every lesson pairs the Go mental model with the Blood replacement, steps through a real 3D WebGL stage, runs the Blood examples in your browser, and ends with a checkpoint.
+**From Go to Blood.** A browser-based study book for Go developers learning [Blood](https://github.com/anomalyco/blood). Concepts are split into three levels. Every lesson pairs the Go mental model with the Blood replacement, steps through an interactive 2D diagram, runs Blood examples in your browser, and ends with a checkpoint.
 
-Built with Vite + React + TypeScript and Three.js / React Three Fiber. No backend and no account: progress, quiz answers and accent colour stay in `localStorage`.
+Built with Vite, React and TypeScript. No backend, no account, no 3D engine: progress, quiz answers and accent colour stay in `localStorage`.
 
 Live: https://abeb021.github.io/interactive-blood/
 
 ## What is inside
 
 - **16 lessons across 3 levels**
-  - `L1 From Go to Blood` — the Go → Blood map, toolchain and namespaces, bindings/numbers/text, functions and expression flow, structs/enums/exhaustive match, Vec/Map/Set/slice views
-  - `L2 Ownership & Effects` — ownership (read/mut/move), views, failures without nil, services and layers, generics and traits, linear values, `defer` and `errdefer`
-  - `L3 Concurrency & Proof` — structured concurrency (`scope`, `fork`, `all`, `race`), derives/JSON/HTTP/CLI, tests/property tests/model checking, bytes/C ABI/Wasm and a capstone log-analyzer project
-- **Go vs Blood comparisons on every mechanism** — side-by-side tabs with the Go version you know and the Blood version that replaces it, plus notes on what carries over and what does not.
-- **16 real 3D step-through stages** — each scene is an isometric Three.js stage with extruded blocks, labels, packets, a floor grid, lighting and orbit controls. Drag to orbit, reset the view, use arrow keys or scene scrubbing. Each of the 64 scenes has clean, topic-specific geometry.
-- **Runnable Blood examples** — 22 code blocks in lessons and 10 Playground presets run in a throwaway browser Web Worker with stdout, captured tests, step counts and timing. Each run starts a fresh worker and terminates it when it settles (5 s cap in the Playground, 4.5 s inline). Every runnable block also opens in the Playground with one click.
-- **Playground** — edit Blood code, choose `main + tests`, `main only` or `tests only`, run with Ctrl/⌘+Enter, and bring in snippets from any lesson. Starts from ten Go-to-Blood presets.
+  - **Level 1, From Go to Blood** — the Go to Blood map, toolchain and namespaces, bindings/numbers/text, functions and expression flow, structs/enums/exhaustive match, Vec/Map/Set/slice views
+  - **Level 2, Ownership and effects** — ownership (read/mut/move), views, failures without nil, services and layers, generics and traits, linear values, `defer` and `errdefer`
+  - **Level 3, Concurrency and proof** — structured concurrency (`scope`, `fork`, `all`, `race`), derives/JSON/HTTP/CLI, tests/property tests/model checking, bytes/C ABI/Wasm and a capstone log-analyzer project
+- **Go vs Blood comparisons** — side-by-side code for the mechanisms where Blood differs from Go, with a short note on what carries over and what does not.
+- **16 interactive 2D diagrams across 64 steps** — each step renders specific labelled blocks and arrows as an accessible SVG. Blocks are keyboard-focusable and clickable, and selecting one explains what it represents. On narrow screens the diagram becomes a stacked list of tappable blocks. No WebGL and no 3D dependency.
+- **Runnable Blood examples** — 22 code blocks in lessons and 10 Playground presets run in a throwaway browser Web Worker. Each run starts a fresh worker and stops it when it settles (6 second cap in the Playground, 4.5 seconds inline). Every runnable block opens in the Playground with one click.
+- **Playground** — pick a preset, edit Blood code, choose `main and tests`, `main only` or `tests only`, and run with Ctrl/Cmd+Enter. Snippets from lessons load into it with `Edit`.
 - **6 interactive labs**
-  - Go → Blood Rosetta Lab — pick a Go pattern (hello world, variables, errors, interfaces, slices, goroutines, structs, tests) and step through the translation line by line
-  - Overflow & Types Lab — choose a fixed-width integer, an operation and a handling strategy; see traps, wrapping, `.checked_* ?? 0`, saturating clamps, ranges and the Go comparison
-  - Ownership Lab — drive a `Vec<str>` through read/mut/move, clones, live views and fresh assignments; trigger `use_after_move`, `live_view` and `cannot_mutate_immutable_borrow` on demand
-  - Failure Flow Lab — run a parser/validator/doubler pipeline, switch between `?`, `??`, `catch` and `try → Result`, then remove a failure type from a `fails` row and watch `unhandled_failure` stop the program
-  - Service Wiring Lab — toggle `needs` rows, choose `MemFs`/`SystemFs`, `Clock.Fixed`/`Clock.Test`/`Clock.Live`, `Stdio.Capture`/`SystemStdio` or custom `Rates` layers, and switch between `test` (`provide`) and `main` (default layers)
-  - Airlock Model Lab — explore the airlock state space with the interlock on and off, step the BFS in discovery order, and read the shortest counterexample path
-- **Checkpoints and progress** — one question per lesson with immediate feedback and explanations; correct answers mark the lesson complete. Level and overall progress persist locally and can be reset.
+  - **Go to Blood Translation Lab** — pick one of eight Go patterns and step through the Blood translation line by line.
+  - **Overflow & Types Lab** — choose an integer width, operation and handling strategy; see traps, wrapping, `.checked_* ?? 0`, saturating clamps and the Go comparison.
+  - **Ownership Lab** — read, mutate, move, clone and borrow a `Vec<str>`, and trigger `use_after_move`, `live_view` and `cannot_mutate_immutable_borrow` safely.
+  - **Failure Flow Lab** — run a parser, validator and doubler, switch between `?`, `??`, `catch` and `try → Result`, and remove a failure from a `fails` row to see `unhandled_failure`.
+  - **Service Wiring Lab** — toggle `needs` rows, choose `MemFs`/`SystemFs`, `Clock.Fixed`/`Clock.Test`/`Clock.Live`, `Stdio.Capture`/`SystemStdio` or custom `Rates` layers, and switch between test blocks and `main`.
+  - **Airlock Model Lab** — step a breadth-first search over the airlock state space with the interlock on and off, and read the shortest counterexample path when both doors can open.
+- **Checkpoints and progress** — one question per lesson with immediate feedback and an explanation. Correct answers mark the lesson complete. Progress persists locally and can be reset from the cover.
+- **Shareable filters** — level and topic filters on the cover are kept in the URL (`#/?level=ownership&topic=Failures`).
 
-## Running Blood in the browser — what is honest about it
+## Running Blood in the browser
 
-No Blood release ships a compiler that runs in a browser. Two runtimes are involved in this repo:
+No Blood release ships a compiler that runs in a browser. Two runtimes are involved in this repo.
 
-1. **Teaching interpreter (inline Run + Playground).** The `▶ run` buttons and the Playground use the MIT-licensed pure-JavaScript interpreter from [Blood-my-PHP](https://github.com/ThrynSec/Blood-my-PHP), vendored into `public/blood-runtime/`. It runs a teaching subset of Blood in a throwaway Web Worker, with step and output budgets and a wall-clock timeout. The worker is terminated after every run. It is labelled "browser interpreter" in the UI. It is **not** the native compiler, and a few edge semantics differ (for example string `.clone()`, `try/catch`, `std.Tape.draw`, trait syntax, `linear struct`, `scope`/`fork` and `@derive(std.Json)` are not implemented there; those examples are compile-only on the page and shown with expected output where useful).
-2. **Real compiler verification (offline, pinned to Blood 0.0.25).** `npm run verify:blood` bundles the actual lesson data with esbuild and runs the real Blood 0.0.25 toolchain (`blood check` + `blood test`) on **41 standalone examples**: every runnable lesson block, every Playground preset and the compile-only examples in `src/data/verified.ts`. Last local run: **41/41 examples, 51 tests passing** against `blood 0.0.25 (store vintage #e480e909)`. The script needs `blood` 0.0.25 and Clang 16+ on `PATH` (or `BLOOD_BIN=/path/to/blood`), exactly as any native Blood build does.
+1. **Teaching interpreter (Run buttons and Playground).** These use the MIT-licensed pure-JavaScript interpreter from [Blood-my-PHP](https://github.com/ThrynSec/Blood-my-PHP), vendored into `public/blood-runtime/`. It runs a teaching subset of Blood in a throwaway Web Worker with step and output budgets and a wall-clock timeout. The worker is terminated after every run. It is labelled as a browser interpreter in the Playground. It is **not** the native compiler, and some semantics differ: string `.clone()`, `try/catch`, `std.Tape.draw`, traits, `linear struct`, `scope`/`fork`, `@derive(std.Json)` and static type checking of some mismatched `let` initialisers are not implemented there. Those examples are compile-only on the page and are shown with expected output or compiler notes instead.
+2. **Real compiler verification (pinned to Blood 0.0.25).** `npm run verify:blood` bundles the actual lesson data with esbuild and runs the real Blood 0.0.25 toolchain (`blood check` and `blood test`) on **41 standalone examples**: every runnable lesson block, every Playground preset and the compile-only examples in `src/data/verified.ts`. Last run: **41/41 examples and 51 tests passing** against `blood 0.0.25 (store vintage #e480e909)`. The script needs `blood` 0.0.25 and Clang 16+ on `PATH`, or `BLOOD_BIN=/path/to/blood`.
 
-Inline fragments (single functions or comparisons without a full program) and deliberately rejected listings are not part of the compiler run. Examples that depend on first-party packages (`http`, `cli`, `verify`) or C/FFI manifests are included as reading from the official Blood Book and are not part of the 41 standalone checks. Blood is pre-alpha and changes between releases; the version is pinned to **0.0.25** throughout.
+Inline fragments, deliberately rejected listings, and examples that depend on first-party packages (`http`, `cli`, `verify`) or C/FFI manifests are outside the 41 standalone checks. Blood is pre-alpha and changes between releases; this book targets **0.0.25**.
 
 ## Design
 
-The visual system matches the author's other study books (`interactive-go`, `interactive-kubernetes`): near-black `#0c0c0c` plates, `#fafafa` ink, hairline rules, 11px mono annotations, square edges, local OpenMono + Inter fonts, and a switchable accent (default Blood red `#FF3B52`). The book is responsive down to phone widths, supports keyboard navigation, visible focus outlines, reduced-motion preferences and semantic landmarks. On narrow screens the HUD legend and caption hide so they never cover the diagram (the scene title and explanation sit directly below the stage).
+The interface follows the `deslop-ui` rules (installed globally at `~/.agents/skills/deslop-ui`):
+
+- plain body copy and sentence-case labels, no eyebrow text, no zero-padded numbers, no separator strings in visible UI
+- no decorative charts, KPI tiles, wave animation, badges, gradients, glows or coloured left borders
+- hairline rules instead of nested cards; colour is reserved for state and code
+- one filled primary button per view; `Run` and `Play` controls are outline or quiet buttons
+- Inter for UI text, OpenMono for code and display headings, local font files, switchable accent colour (default Blood red `#FF3B52`) inside Contents
+
+The page works from phone widths to wide desktops, supports keyboard navigation, visible focus outlines, reduced-motion preferences, semantic landmarks and screen-reader labels. Inner scroll areas use thin, quiet scrollbars.
 
 ## Run locally
 
@@ -50,7 +59,7 @@ npm run build      # tsc --noEmit && vite build → dist/
 npm run preview    # serve the production build
 ```
 
-Routes use hashes (`#/`, `#/lesson/<id>`, `#/labs`, `#/labs/<id>`, `#/playground`) so the static build works from GitHub Pages or any subpath.
+Routes use hashes (`#/`, `#/lesson/<id>`, `#/labs`, `#/labs/<id>`, `#/playground`, plus `?level=&topic=` on the cover) so the static build works from GitHub Pages or any subpath.
 
 ### Verify the Blood examples
 
@@ -62,7 +71,7 @@ npm run verify:blood
 BLOOD_BIN=/path/to/blood npm run verify:blood
 ```
 
-Exit code `2` means the compiler is missing or is not 0.0.25; `1` lists every failing example with its compiler diagnostics.
+Exit code `2` means the compiler is missing or is not 0.0.25; `1` lists failing examples with compiler diagnostics.
 
 ## Structure
 
@@ -70,14 +79,13 @@ Exit code `2` means the compiler is missing or is not 0.0.25; `1` lists every fa
 src/
   book.ts                 book identity, progress/accent keys, default accent
   App.tsx                 hash routes: cover, lesson, labs, lab, playground
-  components/             shell: cover, contents, lesson player, code blocks, compare tabs, playground
+  components/             shell: topbar, contents sheet, cover, lesson player, code blocks, compare panes, playground
   data/                   levels, 16 lessons, Playground presets, standalone compiler examples
-  visuals/                Three.js / R3F stage engine + 16 step-driven scenes (VISUALS registry)
-  labs/                   six interactive simulators (LABS registry) + translator data
+  visuals/                Diagram2D renderer, diagram.css, 16 diagram specs (specs.ts)
+  labs/                   six interactive labs (LABS registry) + translator data
   hooks/                  hash routing, localStorage progress, accent
   lib/                    browser worker runner, Playground handoff
-  styles.css              design tokens + layout shell
-  styles-additions.css    comparisons, run output, Playground
+  styles.css              design tokens, layout, shared controls
   labs/labs.css           lab-specific layouts
 scripts/
   verify-blood.mjs        bundles lesson data and runs the real Blood compiler on standalone examples
@@ -95,7 +103,8 @@ This repo deploys its own static build with GitHub Actions Pages (`.github/workf
 - Language facts, syntax and standard-library behaviour: [The Blood Book](https://blood-lang-book.netlify.app/) (Blood 0.0.25) and the [anomalyco/blood](https://github.com/anomalyco/blood) repository, docs and compiler.
 - Exercise inspiration and interactive Blood execution: [Hemomancy](https://hemomancy.com/).
 - Browser interpreter: [ThrynSec/Blood-my-PHP](https://github.com/ThrynSec/Blood-my-PHP), MIT licence (see `public/blood-runtime/LICENSE-Blood-my-PHP.txt`).
-- Shell, design system, scene engine and three.js stage helpers adapted from the author's [interactive-go](https://github.com/abeb021/interactive-go) and [interactive-kubernetes](https://github.com/abeb021/interactive-kubernetes) books.
+- Shell, design system and 2D diagram approach adapted from the author's [interactive-go](https://github.com/abeb021/interactive-go) and [interactive-kubernetes](https://github.com/abeb021/interactive-kubernetes) books.
+- UI cleanup: [gwevans/skills](https://github.com/gwevans/skills) `deslop-ui` skill.
 - Typefaces: OpenMono (Renzhi Li, Ahmed Hatem, Anomaly; SIL OFL) and Inter (SIL OFL).
 
 ## License

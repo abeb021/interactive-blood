@@ -1,7 +1,6 @@
 export interface PlaygroundPreset {
   id: string;
   label: string;
-  tagline: string;
   goNote: string;
   code: string;
 }
@@ -10,7 +9,6 @@ export const PRESETS: PlaygroundPreset[] = [
   {
     id: 'hello',
     label: 'Hello, Blood',
-    tagline: 'namespace · main · test',
     goNote:
       'No `package main`, no `import "fmt"`. `main` declares `needs { std.sys.Stdio }` and `fails { std.sys.IoError }`, and `?` passes a write failure up.',
     code: `namespace hello
@@ -30,7 +28,6 @@ test "greets a Go developer" {
   {
     id: 'values',
     label: 'Values & text',
-    tagline: 'let · u8 · interpolation',
     goNote:
       '`let` is mutable by default (no `:=`, no `let mut`). Mixing numeric widths needs a `.to_u64()` call, and strings interpolate with `$name` instead of `+`.',
     code: `namespace valuesrun
@@ -53,7 +50,6 @@ test "interpolation" {
   {
     id: 'model',
     label: 'Enums & match',
-    tagline: 'struct defaults · exhaustive match',
     goNote:
       'Enums replace tagged unions or interface sums; `match` must cover every variant. Struct fields need a value or a default, and methods are `fn Type.method(self, ...)`.',
     code: `namespace model
@@ -88,7 +84,6 @@ test "shapes and defaults" {
   {
     id: 'collections',
     label: 'Vec, Map & Set',
-    tagline: 'tally · insertion order · dedupe',
     goNote:
       '`Map<str, u64>` replaces `map[string]int`, `Set` replaces `map[string]struct{}`, and `lookup` gives an `Option` instead of a zero value plus a comma-ok flag.',
     code: `namespace collections
@@ -120,7 +115,6 @@ test "count words" {
   {
     id: 'ownership',
     label: 'Ownership',
-    tagline: 'read · mut · move',
     goNote:
       'No garbage collector and no shared slice headers. `mut` at the call mirrors `mut` in the signature; after `seal(move names)`, `names` is unusable until reassigned.',
     code: `namespace ownership
@@ -148,7 +142,6 @@ test "read, change, give away" {
   {
     id: 'views',
     label: 'Views & slices',
-    tagline: 'one [u64] for Vec, array, subslice',
     goNote:
       '`[u64]` is Go\'s slice parameter, but it is always a borrow. `view str` lets a function return part of an input without copying or naming lifetimes.',
     code: `namespace views
@@ -179,7 +172,6 @@ test "one function, many sources" {
   {
     id: 'failures',
     label: 'Failures',
-    tagline: 'fails · ? · ?? · Option',
     goNote:
       '`(u64, error)` becomes `-> u64 fails { TooBig }`. `?` propagates, `??` supplies a default, and an absent value is `Option<T>` rather than a sentinel.',
     code: `namespace failrun
@@ -211,7 +203,6 @@ test "Option is for absence" {
   {
     id: 'services',
     label: 'Services & MemFs',
-    tagline: 'needs Fs · provide MemFs',
     goNote:
       'No `t.TempDir()` and no hand-written file interface: `page_size` declares `needs { std.sys.Fs }`, and each `provide { std.sys.MemFs }` block starts with a fresh in-memory disk.',
     code: `namespace services
@@ -237,7 +228,6 @@ test "without the file" {
   {
     id: 'properties',
     label: 'Property tests',
-    tagline: 'std.Tape · seeds · shrinking',
     goNote:
       'Instead of writing a `FuzzXxx` target, add `(seed: u64, mut random: std.Tape)` to a test and state the invariant. Blood searches seeds and shrinks failing inputs.',
     code: `namespace propsrun
@@ -264,7 +254,6 @@ test "all rows fit on the pages" (seed: u64, mut random: std.Tape) {
   {
     id: 'logparse',
     label: 'Capstone parser',
-    tagline: 'struct · split · interpolation',
     goNote:
       'The same shape as a Go log parser: split the line, parse the optional number, return a struct. Each field owns its own `str` via interpolation, so no hidden sharing.',
     code: `namespace logparse

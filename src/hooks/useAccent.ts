@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
 import { BOOK } from '../book';
 
-export const ACCENTS = [
-  '#FF3B52',
-  '#FF7849',
-  '#FFD100',
-  '#C5F037',
-  '#00E5FF',
-  '#4F8BFF',
-  '#B668FF',
+export const ACCENT_OPTIONS = [
+  { value: '#FF3B52', name: 'Blood red' },
+  { value: '#FFD166', name: 'Amber' },
+  { value: '#58D68D', name: 'Green' },
+  { value: '#5AA9FF', name: 'Blue' },
 ] as const;
+
+export const ACCENTS = ACCENT_OPTIONS.map((option) => option.value);
 
 export function useAccent() {
   const [accent, setAccent] = useState<string>(() => {
@@ -17,7 +16,7 @@ export function useAccent() {
       const stored = localStorage.getItem(BOOK.accentKey);
       if (stored && (ACCENTS as readonly string[]).includes(stored)) return stored;
     } catch {
-      // ignore storage errors
+      // storage unavailable
     }
     return BOOK.defaultAccent;
   });
@@ -27,7 +26,7 @@ export function useAccent() {
     try {
       localStorage.setItem(BOOK.accentKey, accent);
     } catch {
-      // ignore storage errors
+      // storage unavailable
     }
   }, [accent]);
 

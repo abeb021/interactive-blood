@@ -128,12 +128,3 @@ export function runBlood(
     worker.postMessage({ code, mode });
   });
 }
-
-export function formatRunMeta(result: BloodRunResult): string {
-  const parts = [
-    `${result.steps.toLocaleString()} steps`,
-    `${result.execMs.toFixed(1)} ms`,
-    'worker terminated',
-  ];
-  return parts.join(' · ');
-}

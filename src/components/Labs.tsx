@@ -1,8 +1,5 @@
 import { useMemo } from 'react';
 import type { LabEntry, Lesson, Level } from '../data/types';
-import { PlateHead } from './PlateHead';
-
-const pad2 = (n: number) => String(n).padStart(2, '0');
 
 export function LabsPage({
   labs,
@@ -13,40 +10,37 @@ export function LabsPage({
 }) {
   const labList = useMemo(() => Object.values(labs), [labs]);
   return (
-    <div className="labs-page">
-      <section className="plate labs-hero" data-tone="base">
-        <PlateHead num="LABS" name="Interactive labs" meta={`${labList.length} simulators`} />
-        <div className="labs-hero-body">
-          <div className="lesson-crumb anno anno-weak">
-            <a href="#/">Cover</a> / labs
-          </div>
-          <h1 className="lesson-title">Interactive labs</h1>
-          <p className="lead">
-            Sandboxes for the mechanisms behind the lessons. Change parameters, step through
-            time, and watch how the system responds.
-          </p>
+    <div className="page">
+      <header className="page-head">
+        <div className="container">
+          <nav className="crumbs" aria-label="Breadcrumb">
+            <a href="#/">All lessons</a>
+          </nav>
+          <h1>Labs</h1>
+          <p className="page-lede">Short exercises for the rules the compiler enforces.</p>
         </div>
-      </section>
-      <section className="plate" data-tone="ink">
-        <div className="lab-grid lab-grid-page">
-          {labList.map((lab, index) => {
+      </header>
+      <div className="container">
+        <ul className="lab-list">
+          {labList.map((lab) => {
             const level = levels.find((item) => item.id === lab.level);
             return (
-              <a className="lab-card" href={`#/labs/${lab.id}`} key={lab.id}>
-                <div className="lab-card-top">
-                  <span className="anno anno-weak">lab {pad2(index + 1)}</span>
-                  <span className="anno anno-weak">
-                    {level?.code ?? lab.level} · {lab.concept}
+              <li key={lab.id}>
+                <a className="lab-row" href={`#/labs/${lab.id}`}>
+                  <span className="lab-row-title">{lab.title}</span>
+                  <span className="lab-row-desc">
+                    {level ? `Level ${level.order}. ` : ''}
+                    {lab.blurb}
                   </span>
-                </div>
-                <h3>{lab.title}</h3>
-                <p>{lab.blurb}</p>
-                <span className="text-link">Open simulator ↗</span>
-              </a>
+                  <span className="lab-row-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </a>
+              </li>
             );
           })}
-        </div>
-      </section>
+        </ul>
+      </div>
     </div>
   );
 }
@@ -70,59 +64,63 @@ export function LabPage({
   const related = lessons.filter((lesson) => lesson.labId === lab.id);
   const Component = lab.component;
   return (
-    <div className="lab-page">
-      <section className="plate" data-tone="base">
-        <PlateHead
-          num={`Lab ${pad2(index + 1)}/${pad2(labList.length)}`}
-          name={lab.title}
-          meta={`${level?.code ?? lab.level} · ${lab.concept}`}
-        />
-        <div className="lab-page-body">
-          <div className="lesson-crumb anno anno-weak">
-            <a href="#/">Cover</a> / <a href="#/labs">Labs</a> / {lab.title}
-          </div>
-          <h1 className="lesson-title">{lab.title}</h1>
-          <p className="lead">{lab.blurb}</p>
-          {related.length > 0 && (
-            <div className="lab-related">
-              <span className="anno anno-weak">related lessons</span>
-              <div className="filter-chips">
-                {related.map((lesson) => (
-                  <a className="chip" key={lesson.id} href={`#/lesson/${lesson.id}`}>
-                    {pad2(lesson.order)} · {lesson.title}
-                  </a>
+    <div className="page">
+      <header className="page-head">
+        <div className="container">
+          <nav className="crumbs" aria-label="Breadcrumb">
+            <a href="#/">All lessons</a>
+            <span aria-hidden="true">/</span>
+            <a href="#/labs">Labs</a>
+          </nav>
+          <h1>{lab.title}</h1>
+          <p className="page-lede">{lab.blurb}</p>
+          <p className="lab-meta">
+            {level ? `Level ${level.order}. ` : ''}
+            {related.length > 0 && (
+              <>
+                Used in{' '}
+                {related.map((lesson, i) => (
+                  <span key={lesson.id}>
+                    {i > 0 && ' and '}
+                    <a href={`#/lesson/${lesson.id}`}>{lesson.title}</a>
+                  </span>
                 ))}
-              </div>
-            </div>
-          )}
+                .
+              </>
+            )}
+          </p>
         </div>
-      </section>
-      <section className="plate lab-stage-plate" data-tone="ink">
+      </header>
+
+      <section className="lab-stage container" aria-label={lab.title}>
         <Component />
       </section>
+
       <nav className="lesson-nav" aria-label="Lab navigation">
-        {prev ? (
-          <a className="lesson-nav-link" href={`#/labs/${prev.id}`}>
-            <span className="anno anno-weak">← previous lab</span>
-            <span>{prev.title}</span>
-          </a>
-        ) : (
-          <a className="lesson-nav-link" href="#/labs">
-            <span className="anno anno-weak">← back</span>
-            <span>All labs</span>
-          </a>
-        )}
-        {next ? (
-          <a className="lesson-nav-link lesson-nav-next" href={`#/labs/${next.id}`}>
-            <span className="anno anno-weak">next lab →</span>
-            <span>{next.title}</span>
-          </a>
-        ) : (
-          <a className="lesson-nav-link lesson-nav-next" href="#/">
-            <span className="anno anno-weak">next →</span>
-            <span>Back to cover</span>
-          </a>
-        )}
+        <div className="container lesson-nav-inner">
+          {prev ? (
+            <a className="lesson-nav-link" href={`#/labs/${prev.id}`}>
+              <span className="nav-label">Previous lab</span>
+              <span>{prev.title}</span>
+            </a>
+          ) : (
+            <a className="lesson-nav-link" href="#/labs">
+              <span className="nav-label">Back</span>
+              <span>All labs</span>
+            </a>
+          )}
+          {next ? (
+            <a className="lesson-nav-link lesson-nav-next" href={`#/labs/${next.id}`}>
+              <span className="nav-label">Next lab</span>
+              <span>{next.title}</span>
+            </a>
+          ) : (
+            <a className="lesson-nav-link lesson-nav-next" href="#/">
+              <span className="nav-label">Next</span>
+              <span>All lessons</span>
+            </a>
+          )}
+        </div>
       </nav>
     </div>
   );

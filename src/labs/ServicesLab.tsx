@@ -63,14 +63,12 @@ const SERVICES: Record<string, ServiceDef> = {
 interface ScenarioDef {
   id: string;
   label: string;
-  tagline: string;
   blurb: string;
   services: string[];
   seedable?: boolean;
   header?: string;
   signature: (needs: string[], needsClause: string) => string;
   body: string[];
-  doc: string;
 }
 
 const RATES_HEADER = `service Rates {
@@ -93,11 +91,9 @@ const SCENARIOS: ScenarioDef[] = [
   {
     id: 'page_size',
     label: 'page_size()',
-    tagline: 'Fs → MemFs',
     blurb: 'Reads a page size from a file, falling back to 25. Provide MemFs to test both paths without touching disk.',
     services: ['fs'],
     seedable: true,
-    doc: 'let text = std.sys.Fs.read_text("page_size.txt") ?? ""\nstd.num.parse_u64(text.trim()) ?? 25',
     signature: (_needs, clause) => `fn page_size() -> u64${clause} {`,
     body: [
       '    let text = std.sys.Fs.read_text("page_size.txt") ?? ""',
@@ -108,21 +104,17 @@ const SCENARIOS: ScenarioDef[] = [
   {
     id: 'stamp',
     label: 'stamp(label)',
-    tagline: 'Clock → Fixed / Test',
     blurb: 'Reads the clock. Swap Fixed, Test or Live to make the same function deterministic or real.',
     services: ['clock'],
-    doc: 'fn stamp(label: str) -> str needs { std.sys.Clock } {\n    "$label at ${std.sys.Clock.now()}"\n}',
     signature: (_needs, clause) => `fn stamp(label: str) -> str${clause} {`,
     body: ['    "$label at \\${std.sys.Clock.now()}"', '}'],
   },
   {
     id: 'report',
     label: 'report()',
-    tagline: 'Fs + Clock + Stdio',
     blurb: 'Three services in one signature. Under test, every layer can be replaced; in main, the defaults are wired in.',
     services: ['fs', 'clock', 'stdio'],
     seedable: true,
-    doc: 'fn report() -> u64 needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError }',
     signature: (_needs, clause) => `fn report() -> u64${clause} fails { std.sys.IoError } {`,
     body: [
       '    let text = std.sys.Fs.read_text("page_size.txt") ?? ""',
@@ -135,11 +127,9 @@ const SCENARIOS: ScenarioDef[] = [
   {
     id: 'rates',
     label: 'in_usd()',
-    tagline: 'custom service · no default',
     blurb: 'A custom service has no default layer, so main cannot run it without an explicit provide. Tests always choose a layer.',
     services: ['rates'],
     header: RATES_HEADER,
-    doc: 'fn in_usd(amount: f64, currency: str) -> f64 needs { Rates }',
     signature: (_needs, clause) => `fn in_usd(amount: f64, currency: str) -> f64${clause} {`,
     body: ['    amount * Rates.usd_per(currency)', '}'],
   },
@@ -203,8 +193,8 @@ function evaluate(
     const def = SERVICES[missing];
     return {
       status: 'rejected',
-      title: 'service_wiring · rejected',
-      message: `this call needs ${def.id}, which the enclosing definition does not hold. Write needs { ${def.id} } on it.`,
+      title: 'Rejected by service_wiring',
+      message: `This call needs ${def.id}, which the enclosing definition does not hold. Write needs { ${def.id} } on it.`,
       output: '',
       assertion: '// not reached: the compiler stops at the call',
       effective: [],
@@ -218,7 +208,7 @@ function evaluate(
       const def = SERVICES[noDefault];
       return {
         status: 'no-default',
-        title: `no default layer for ${def.id}`,
+        title: `Missing layer for ${def.id}`,
         message: `${def.id} has no default layer, so main cannot wire it automatically. Provide a layer explicitly or run the function inside a test.`,
         output: '',
         assertion: '// not reached: main has no layer for ' + def.id,
@@ -251,7 +241,7 @@ function evaluate(
     const where = fs === 'memfs' ? (seed ? 'MemFs with page_size.txt = "50\\n"' : 'MemFs with an empty disk') : 'SystemFs with page_size.txt = "50\\n"';
     return {
       status: 'ok',
-      title: 'compiled ✓',
+      title: 'Compiled',
       message: '',
       output: `page_size() => ${size}`,
       assertion: `assert page_size() == ${size}`,
@@ -265,7 +255,7 @@ function evaluate(
     if (clock === 'clockfixed') {
       return {
         status: 'ok',
-        title: 'compiled ✓',
+        title: 'Compiled',
         message: '',
         output: 'stamp("saved") => "saved at 0"',
         assertion: 'assert stamp("saved") == "saved at 0"',
@@ -276,7 +266,7 @@ function evaluate(
     if (clock === 'clocktest') {
       return {
         status: 'ok',
-        title: 'compiled ✓',
+        title: 'Compiled',
         message: '',
         output: 'stamp("saved") => "saved at 0"\nClock.Test.advance(1_001) → stamp("saved") => "saved at 1001"',
         assertion: 'assert stamp("saved") == "saved at 0"',
@@ -290,7 +280,7 @@ function evaluate(
     const ns = wallNs();
     return {
       status: 'ok',
-      title: 'compiled ✓',
+      title: 'Compiled',
       message: '',
       output: `stamp("saved") => "saved at ${ns}"`,
       assertion: 'assert stamp("saved").starts_with("saved at ")',
@@ -310,7 +300,7 @@ function evaluate(
     if (stdio === 'capture') {
       return {
         status: 'ok',
-        title: 'compiled ✓',
+        title: 'Compiled',
         message: '',
         output: `Captured stdout:\n"${line}\\n"\nreport() => ${size}`,
         assertion: `assert std.sys.Stdio.Capture.stdout_text()? == "${line}\\n"`,
@@ -324,7 +314,7 @@ function evaluate(
     }
     return {
       status: 'ok',
-      title: 'compiled ✓',
+      title: 'Compiled',
       message: '',
       output: `Printed to process stdout:\n${line}\nreport() => ${size}`,
       assertion: '// report() returns the page size after writing one line',
@@ -340,7 +330,7 @@ function evaluate(
   const value = rates === 'table' ? '10.0' : '8.8';
   return {
     status: 'ok',
-    title: 'compiled ✓',
+    title: 'Compiled',
     message: '',
     output: `in_usd(8.0, "EUR") => ${value}`,
     assertion: `assert in_usd(8.0, "EUR") == ${value}`,
@@ -417,60 +407,70 @@ export function ServicesLab() {
     () => buildSource(scenario, ctx, checked, chosen, evaluation),
     [scenario, ctx, checked, chosen, evaluation],
   );
-
   const hasMemFs = scenario.services.includes('fs') && chosen.fs === 'memfs';
 
   return (
-    <div className="lab-services">
-      <div className="svc-tabs" role="tablist" aria-label="Wiring scenarios">
+    <div className="lab services">
+      <div className="segmented svc-tabs" role="tablist" aria-label="Scenarios">
         {SCENARIOS.map((item) => (
           <button
             key={item.id}
             type="button"
             role="tab"
             aria-selected={item.id === scenarioId}
-            className={`svc-tab${item.id === scenarioId ? ' is-active' : ''}`}
+            className={item.id === scenarioId ? 'is-active' : ''}
             onClick={() => selectScenario(item.id)}
           >
-            <span className="svc-tab-label">{item.label}</span>
-            <span className="svc-tab-tag">{item.tagline}</span>
+            {item.label}
           </button>
         ))}
       </div>
+      <p className="lab-lede">{scenario.blurb}</p>
 
       <div className="svc-grid">
         <div className="svc-controls">
-          <p className="svc-blurb">{scenario.blurb}</p>
-
-          <div className="svc-context" role="group" aria-label="Caller context">
-            <button
-              type="button"
-              className={`svc-ctx-btn${ctx === 'test' ? ' is-active' : ''}`}
-              onClick={() => setCtx('test')}
-              aria-pressed={ctx === 'test'}
-            >
-              <span className="anno">test</span>
-              <span>provide {'{ chosen layers }'}</span>
-            </button>
-            <button
-              type="button"
-              className={`svc-ctx-btn${ctx === 'main' ? ' is-active' : ''}`}
-              onClick={() => setCtx('main')}
-              aria-pressed={ctx === 'main'}
-            >
-              <span className="anno">main</span>
-              <span>default real layers</span>
-            </button>
+          <div className="field">
+            <span className="field-label" id="svc-context-label">
+              Caller
+            </span>
+            <div className="segmented" role="group" aria-labelledby="svc-context-label">
+              <button
+                type="button"
+                className={ctx === 'test' ? 'is-active' : ''}
+                onClick={() => setCtx('test')}
+                aria-pressed={ctx === 'test'}
+              >
+                Test block
+              </button>
+              <button
+                type="button"
+                className={ctx === 'main' ? 'is-active' : ''}
+                onClick={() => setCtx('main')}
+                aria-pressed={ctx === 'main'}
+              >
+                Main
+              </button>
+            </div>
+            <p className="field-help">
+              {ctx === 'test'
+                ? 'Test blocks provide the chosen layers for their scope.'
+                : 'Main wires the default real layers automatically.'}
+            </p>
           </div>
 
           <div className="svc-list">
             {scenario.services.map((serviceKey) => {
               const def = SERVICES[serviceKey];
               const isChecked = Boolean(checked[serviceKey]);
-              const effective = ctx === 'test' ? layerById(serviceKey, chosen[serviceKey]) : def.defaultLayer ? layerById(serviceKey, def.defaultLayer) : null;
+              const effective =
+                ctx === 'test'
+                  ? layerById(serviceKey, chosen[serviceKey])
+                  : def.defaultLayer
+                    ? layerById(serviceKey, def.defaultLayer)
+                    : null;
               return (
-                <div className={`svc-card${isChecked ? '' : ' is-missing'}`} key={serviceKey}>
-                  <label className="svc-needs">
+                <section className={`svc-service${isChecked ? '' : ' is-missing'}`} key={serviceKey}>
+                  <label className="check">
                     <input
                       type="checkbox"
                       checked={isChecked}
@@ -478,21 +478,18 @@ export function ServicesLab() {
                         setChecked((prev) => ({ ...prev, [serviceKey]: event.target.checked }))
                       }
                     />
-                    <span className="svc-needs-text">
-                      <span className="anno anno-weak">needs</span>
-                      <code>{def.id}</code>
+                    <span>
+                      <code>{def.id}</code> in needs
                     </span>
-                    <span className="svc-needs-state">{isChecked ? 'in signature' : 'omitted'}</span>
                   </label>
 
                   {ctx === 'test' ? (
-                    <div className="svc-layers" role="group" aria-label={`${def.id} layer`}>
+                    <div className="svc-layers" role="radiogroup" aria-label={`${def.id} layer`}>
                       {def.layers.map((layer) => (
                         <label
                           key={layer.id}
-                          className={`svc-layer${chosen[serviceKey] === layer.id ? ' is-active' : ''}${
-                            layer.kind === 'live' ? ' is-live' : ''
-                          }`}
+                          className={`svc-layer${chosen[serviceKey] === layer.id ? ' is-active' : ''}`}
+                          title={layer.note}
                         >
                           <input
                             type="radio"
@@ -502,107 +499,89 @@ export function ServicesLab() {
                               setChosen((prev) => ({ ...prev, [serviceKey]: layer.id }))
                             }
                           />
-                          <span className="svc-layer-body">
-                            <span className="svc-layer-name">
-                              <code>{layer.label}</code>
-                              <span className={`svc-layer-kind is-${layer.kind}`}>{layer.kind}</span>
-                            </span>
-                            <span className="svc-layer-note">{layer.note}</span>
-                          </span>
+                          <code>{layer.label}</code>
+                          <span className="svc-layer-kind">{layer.kind}</span>
                         </label>
                       ))}
                     </div>
+                  ) : effective ? (
+                    <p className="svc-fixed">
+                      Main uses <code>{effective.label}</code>. {effective.note}
+                    </p>
                   ) : (
-                    <div className="svc-main-layer">
-                      {effective ? (
-                        <>
-                          <span className="anno anno-weak">main wires</span>
-                          <code>{effective.label}</code>
-                          <span className="svc-layer-note">{effective.note}</span>
-                        </>
-                      ) : (
-                        <span className="svc-no-default">
-                          No default layer declared — <code>main</code> cannot wire {def.id} automatically.
-                        </span>
-                      )}
-                    </div>
+                    <p className="svc-fixed is-bad">
+                      No default layer declared. Main cannot wire <code>{def.id}</code> without a
+                      provide block.
+                    </p>
                   )}
-                </div>
+                </section>
               );
             })}
           </div>
 
           {scenario.seedable && (
-            <label className={`fl-toggle svc-seed${hasMemFs ? '' : ' is-dim'}`}>
+            <label className="check svc-seed" title={hasMemFs ? undefined : 'Only affects MemFs'}>
               <input
                 type="checkbox"
                 checked={seed}
                 onChange={(event) => setSeed(event.target.checked)}
               />
               <span>
-                <span className="fl-toggle-title">Seed <code>page_size.txt</code> with <code>50</code></span>
-                <span className="fl-toggle-hint">
-                  {hasMemFs
-                    ? 'Only matters for MemFs; SystemFs reads the host demo file in both cases.'
-                    : 'Only applies when the Fs layer is MemFs.'}
-                </span>
+                Write <code>50</code> to <code>page_size.txt</code> in MemFs
               </span>
             </label>
           )}
         </div>
 
         <div className="svc-result">
-          <div className={`svc-verdict is-${evaluation.status}`} role="status" aria-live="polite">
-            <div className="svc-verdict-head">
-              <span className="svc-verdict-mark" aria-hidden="true">
-                {evaluation.status === 'ok' ? '✓' : '×'}
-              </span>
-              <span className="anno">{evaluation.title}</span>
-            </div>
-            {evaluation.status === 'ok' ? (
-              <>
-                <div className="svc-layers-active">
-                  {evaluation.effective.map((item) => (
-                    <span className="svc-chip" key={item.service}>
-                      <span className="svc-chip-svc">{SERVICES[item.service].short}</span>
-                      <span className="svc-chip-arrow" aria-hidden="true">→</span>
-                      <code>{item.layer?.label}</code>
-                    </span>
-                  ))}
-                </div>
-                <pre className="svc-output">{evaluation.output}</pre>
-              </>
-            ) : (
-              <>
-                <p className="svc-verdict-msg">{evaluation.message}</p>
-                {evaluation.status === 'no-default' && (
-                  <div className="svc-layers-active">
-                    {evaluation.effective.map((item) => (
-                      <span className={`svc-chip${item.layer ? '' : ' is-missing'}`} key={item.service}>
-                        <span className="svc-chip-svc">{SERVICES[item.service].short}</span>
-                        <span className="svc-chip-arrow" aria-hidden="true">→</span>
-                        <code>{item.layer ? item.layer.label : 'missing'}</code>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-            {evaluation.notes.length > 0 && (
-              <ul className="svc-notes">
-                {evaluation.notes.map((note) => (
-                  <li key={note}>{note}</li>
+          <p className={`svc-status is-${evaluation.status}`} role="status" aria-live="polite">
+            <strong>{evaluation.title}.</strong> {evaluation.message}
+          </p>
+
+          {evaluation.status === 'ok' ? (
+            <>
+              <ul className="svc-wiring" aria-label="Active layers">
+                {evaluation.effective.map((item) => (
+                  <li key={item.service}>
+                    <code>{SERVICES[item.service].short}</code> uses{' '}
+                    <code>{item.layer?.label}</code>
+                  </li>
                 ))}
               </ul>
-            )}
-          </div>
+              <pre className="svc-output">{evaluation.output}</pre>
+            </>
+          ) : (
+            evaluation.effective.length > 0 && (
+              <ul className="svc-wiring" aria-label="Layer status">
+                {evaluation.effective.map((item) => (
+                  <li key={item.service}>
+                    <code>{SERVICES[item.service].short}</code>{' '}
+                    {item.layer ? (
+                      <>
+                        uses <code>{item.layer.label}</code>
+                      </>
+                    ) : (
+                      'has no layer'
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )
+          )}
 
-          <div className="svc-code-panel">
-            <div className="svc-code-head">
-              <span className="anno">{ctx === 'test' ? 'test harness' : 'main wiring'} · {scenario.label}</span>
-              <span className="anno anno-weak">Blood 0.0.25 syntax</span>
+          {evaluation.notes.length > 0 && (
+            <ul className="svc-notes">
+              {evaluation.notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          )}
+
+          <div className="codeblock svc-codeblock">
+            <div className="code-head">
+              <span className="mono code-name">{ctx === 'test' ? 'test wiring' : 'main wiring'}</span>
             </div>
-            <pre className="svc-code" tabIndex={0} aria-label="Service wiring code">
+            <pre tabIndex={0} aria-label="Wiring code">
               <code>{source}</code>
             </pre>
           </div>

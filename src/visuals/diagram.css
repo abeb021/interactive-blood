@@ -1,0 +1,238 @@
+.diagram {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.diagram-canvas {
+  border: 1px solid var(--hair);
+  background: #101010;
+  padding: 10px 12px 6px;
+  min-width: 0;
+}
+.diagram-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 430px;
+  overflow: visible;
+}
+.diagram-mobile {
+  display: none;
+}
+
+.dg-edge {
+  animation: dg-fade 0.2s var(--ease-out) both;
+}
+.dg-edge line {
+  stroke-width: 1.4;
+  fill: none;
+}
+.dg-edge.is-dashed line {
+  stroke-dasharray: 5 5;
+}
+.dg-edge.tone-neutral line {
+  stroke: #767676;
+}
+.dg-edge.tone-accent line {
+  stroke: var(--link);
+}
+.dg-edge.tone-good line {
+  stroke: #6fbf7b;
+}
+.dg-edge.tone-warn line {
+  stroke: #d8ad4f;
+}
+.dg-edge.tone-bad line {
+  stroke: #e07870;
+}
+.dg-edge-label-bg {
+  fill: #101010;
+}
+.dg-edge-label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  fill: #bdbdbd;
+}
+.dg-edge.tone-accent .dg-edge-label {
+  fill: color-mix(in srgb, var(--link) 86%, #ffffff);
+}
+.dg-edge.tone-good .dg-edge-label {
+  fill: #8fdc9a;
+}
+.dg-edge.tone-warn .dg-edge-label {
+  fill: #e6c57a;
+}
+.dg-edge.tone-bad .dg-edge-label {
+  fill: #f09b94;
+}
+.dg-arrow.tone-neutral {
+  fill: #767676;
+}
+.dg-arrow.tone-accent {
+  fill: var(--link);
+}
+.dg-arrow.tone-good {
+  fill: #6fbf7b;
+}
+.dg-arrow.tone-warn {
+  fill: #d8ad4f;
+}
+.dg-arrow.tone-bad {
+  fill: #e07870;
+}
+
+.dg-node {
+  cursor: pointer;
+  outline: none;
+  animation: dg-in 0.24s var(--ease-out) both;
+}
+.dg-box {
+  fill: #151515;
+  stroke: #5a5a5a;
+  stroke-width: 1.15;
+  transition: fill 0.15s, stroke 0.15s, stroke-width 0.15s;
+}
+.dg-node.tone-accent .dg-box {
+  stroke: color-mix(in srgb, var(--link) 76%, #151515);
+}
+.dg-node.tone-good .dg-box {
+  stroke: #548e5e;
+}
+.dg-node.tone-warn .dg-box {
+  stroke: #9f823f;
+}
+.dg-node.tone-bad .dg-box {
+  stroke: #b35f59;
+}
+.dg-node:hover .dg-box {
+  fill: #1b1b1b;
+}
+.dg-node.is-selected .dg-box {
+  fill: #1f1f1f;
+  stroke-width: 2;
+  stroke: var(--ink);
+}
+.dg-node:focus-visible .dg-box {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.dg-node-label {
+  font-family: var(--font-mono);
+  font-size: 17.5px;
+  fill: var(--ink);
+  pointer-events: none;
+}
+.dg-node-sub {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  fill: var(--weak);
+  pointer-events: none;
+}
+
+.diagram-detail {
+  min-height: 44px;
+  padding: 0 2px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--weak);
+}
+.diagram-detail p {
+  margin: 0;
+}
+.diagram-detail strong {
+  color: var(--ink);
+  font-weight: 500;
+  margin-right: 4px;
+}
+.diagram-detail .is-hint {
+  color: var(--faint);
+}
+
+@keyframes dg-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes dg-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 680px) {
+  .diagram-canvas {
+    padding: 10px;
+  }
+  .diagram-svg {
+    display: none;
+  }
+  .diagram-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .dg-flow-node {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+    text-align: left;
+    padding: 9px 11px;
+    border: 1px solid var(--hair);
+    background: #151515;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .dg-flow-node.tone-accent {
+    border-color: color-mix(in srgb, var(--link) 55%, #151515);
+  }
+  .dg-flow-node.tone-good {
+    border-color: #3f6f48;
+  }
+  .dg-flow-node.tone-warn {
+    border-color: #7a6330;
+  }
+  .dg-flow-node.tone-bad {
+    border-color: #86443f;
+  }
+  .dg-flow-node:hover {
+    background: #1b1b1b;
+  }
+  .dg-flow-node.is-selected {
+    border-color: var(--ink);
+    background: #1d1d1d;
+  }
+  .dg-flow-label {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .dg-flow-sub {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--weak);
+  }
+  .diagram-detail {
+    font-size: 12.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dg-edge,
+  .dg-node {
+    animation: none !important;
+  }
+}

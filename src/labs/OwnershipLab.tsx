@@ -90,7 +90,7 @@ function runAction(state: OwnState, action: string): OwnState {
         'read borrow',
         'count borrowed names for the call only. Nothing changed, and ownership stayed with main.',
         'count(names)',
-        `count(names)  →  ${state.names.length} · read borrow ends`,
+        `count(names) -> ${state.names.length} (read borrow ends)`,
         {},
         'info',
       );
@@ -167,7 +167,7 @@ function runAction(state: OwnState, action: string): OwnState {
         'moved',
         'seal took ownership with move. When seal returns, the vector is freed. main no longer has names.',
         'let line = seal(move names)',
-        `seal(move names)  →  "${sealed}" · names moved, caller has no value`,
+        `seal(move names) -> "${sealed}" (names moved, caller has no value)`,
         { hasNames: false, sealed },
       );
     }
@@ -227,7 +227,7 @@ function runAction(state: OwnState, action: string): OwnState {
         'independent owner',
         'backup changed; names is untouched. Compare with Go, where two slice headers can still point at one backing array.',
         'backup.push("extra")',
-        `backup.push("extra")  →  backup = [${backup.map((n) => `"${n}"`).join(', ')}] · names unchanged`,
+        `backup.push("extra") -> backup = [${backup.map((n) => `"${n}"`).join(', ')}] (names unchanged)`,
         { backup },
       );
     }
@@ -257,7 +257,7 @@ function runAction(state: OwnState, action: string): OwnState {
         'view live',
         'first is a view into names[0]. Try add_guest(mut names) or seal(move names) now: both are rejected until the view is dropped.',
         'let first = names[0]',
-        `let first = names[0]  →  first borrows names · value "${state.names[0] ?? ''}"`,
+        `let first = names[0] -> first borrows names (value "${state.names[0] ?? ''}")`,
         { view: true },
         'warn',
       );
@@ -290,7 +290,7 @@ function runAction(state: OwnState, action: string): OwnState {
         'fresh value',
         'names now owns a brand-new vector. The old moved vector is gone; this binding is live again.',
         'names = ["grace"]',
-        'names = ["grace"]  →  a fresh owner · names is usable again',
+        'names = ["grace"] -> a fresh owner (names is usable again)',
         { names, hasNames: true, view: false },
       );
     }
@@ -301,40 +301,40 @@ function runAction(state: OwnState, action: string): OwnState {
 
 const GROUPS: { title: string; items: { action: string; label: string; hint: string; danger?: boolean }[] }[] = [
   {
-    title: 'read',
-    items: [{ action: 'count', label: 'count(names)', hint: 'f(names: Vec<str>) · read borrow' }],
+    title: 'Read',
+    items: [{ action: 'count', label: 'count(names)', hint: 'fn count(names: Vec<str>) - read borrow' }],
   },
   {
-    title: 'mutate',
+    title: 'Mutate',
     items: [
-      { action: 'addGuest', label: 'add_guest(mut names)', hint: 'f(mut names: Vec<str>) · caller writes mut' },
-      { action: 'badMutate', label: 'push through a read borrow', hint: 'fn f(names: Vec<str>) { names.push("guest") }', danger: true },
+      { action: 'addGuest', label: 'add_guest(mut names)', hint: 'fn add_guest(mut names: Vec<str>) - caller writes mut' },
+      { action: 'badMutate', label: 'push through a read borrow', hint: 'fn add_guest_bad(names: Vec<str>) { names.push("guest") }', danger: true },
     ],
   },
   {
-    title: 'move',
+    title: 'Move',
     items: [
-      { action: 'seal', label: 'seal(move names)', hint: 'f(move names: Vec<str>) -> str · ownership transfers' },
-      { action: 'useAfterMove', label: 'names.len()', hint: 'use the name after a possible move' },
+      { action: 'seal', label: 'seal(move names)', hint: 'fn seal(move names: Vec<str>) -> str - ownership transfers' },
+      { action: 'useAfterMove', label: 'names.len()', hint: 'Use the name after a possible move' },
     ],
   },
   {
-    title: 'copy',
+    title: 'Copy',
     items: [
-      { action: 'clone', label: 'names.clone()', hint: 'make a second independent owner' },
-      { action: 'backupPush', label: 'backup.push("extra")', hint: 'mutate only the clone' },
+      { action: 'clone', label: 'names.clone()', hint: 'Make a second independent owner' },
+      { action: 'backupPush', label: 'backup.push("extra")', hint: 'Mutate only the clone' },
     ],
   },
   {
-    title: 'views',
+    title: 'Views',
     items: [
       { action: 'startView', label: 'let first = names[0]', hint: 'first is a live view into names' },
-      { action: 'dropView', label: 'drop first', hint: 'the view is no longer used' },
+      { action: 'dropView', label: 'drop first', hint: 'The view is no longer used' },
     ],
   },
   {
-    title: 'fresh value',
-    items: [{ action: 'reassign', label: 'names = ["grace"]', hint: 'assign a new Vec after a move' }],
+    title: 'Fresh value',
+    items: [{ action: 'reassign', label: 'names = ["grace"]', hint: 'Assign a new Vec after a move' }],
   },
 ];
 
@@ -343,60 +343,22 @@ export function OwnershipLab() {
   const act = (action: string) => setState((prev) => runAction(prev, action));
 
   return (
-    <div className="lab-ownership">
-      <div className="ol-grid">
-        <div className="ol-controls">
-          <div className="ol-section-head">
-            <span className="anno">operations</span>
-            <button
-              type="button"
-              className="lab-action lab-action--ghost lab-action--small"
-              onClick={() => setState(INITIAL)}
-            >
-              reset
-            </button>
-          </div>
-          {GROUPS.map((group) => (
-            <div className="ol-group" key={group.title}>
-              <div className="anno anno-weak ol-group-title">{group.title}</div>
-              <div className="ol-group-buttons">
-                {group.items.map((item) => (
-                  <button
-                    key={item.action}
-                    type="button"
-                    className={`ol-op${item.danger ? ' is-danger' : ''}`}
-                    onClick={() => act(item.action)}
-                    title={item.hint}
-                  >
-                    <span className="ol-op-label">{item.label}</span>
-                    <span className="ol-op-hint">{item.hint}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
+    <div className="lab ownership">
+      <div className="ol-layout">
         <div className="ol-stage">
-          <div className={`ol-verdict ${state.verdict.ok ? 'is-ok' : 'is-bad'}`} role="status" aria-live="polite">
-            <div className="ol-verdict-head">
-              <span className="ol-verdict-mark" aria-hidden="true">
-                {state.verdict.ok ? '✓' : '×'}
-              </span>
-              <span className="anno">{state.verdict.ok ? 'compiler accepts' : 'compiler rejects'}</span>
-              <code className="ol-verdict-code">{state.verdict.code}</code>
-            </div>
-            <p>{state.verdict.message}</p>
-          </div>
+          <p className={`ol-verdict ${state.verdict.ok ? 'is-ok' : 'is-bad'}`} role="status" aria-live="polite">
+            <strong>
+              {state.verdict.ok ? 'Accepted:' : 'Rejected:'} <code>{state.verdict.code}</code>.
+            </strong>{' '}
+            {state.verdict.message}
+          </p>
 
           <div className="ol-vars">
-            <div className={`ol-var${state.hasNames ? '' : ' is-moved'}`}>
-              <div className="ol-var-head">
-                <span className="anno">main · names</span>
-                <span className={`ol-badge ${state.hasNames ? 'is-owner' : 'is-moved'}`}>
-                  {state.hasNames ? 'owner' : 'moved'}
-                </span>
-              </div>
+            <section className="ol-var">
+              <header className="ol-var-head">
+                <h3>main.names</h3>
+                <span className="ol-var-state">{state.hasNames ? 'Owned' : 'Moved'}</span>
+              </header>
               {state.hasNames ? (
                 <div className="ol-slots">
                   {state.names.map((name, index) => (
@@ -405,22 +367,16 @@ export function OwnershipLab() {
                       {name}
                     </span>
                   ))}
-                  {state.view && <span className="ol-view-chip">first → names[0] · view live</span>}
                 </div>
               ) : (
-                <div className="ol-empty">
-                  <span>no value</span>
-                  <small>moved into seal — assign a fresh Vec to use names again</small>
-                </div>
+                <p className="ol-empty">No value. names was moved. Assign a new Vec to use it again.</p>
               )}
-            </div>
+              {state.view && <p className="ol-view">first is borrowing names[0].</p>}
+            </section>
 
             <div className="ol-var-row">
-              <div className="ol-var ol-var--small">
-                <div className="ol-var-head">
-                  <span className="anno">backup</span>
-                  <span className="ol-badge is-quiet">{state.backup ? 'owner' : 'none'}</span>
-                </div>
+              <section className="ol-var">
+                <h3>backup</h3>
                 {state.backup ? (
                   <div className="ol-slots">
                     {state.backup.map((name, index) => (
@@ -430,41 +386,65 @@ export function OwnershipLab() {
                     ))}
                   </div>
                 ) : (
-                  <div className="ol-empty ol-empty--small">
-                    <span>clone() not called</span>
-                  </div>
+                  <p className="ol-empty">Not created. Clone names to make a second owner.</p>
                 )}
-              </div>
+              </section>
 
-              <div className="ol-var ol-var--small">
-                <div className="ol-var-head">
-                  <span className="anno">returned by seal</span>
-                  <span className="ol-badge is-quiet">{state.sealed === null ? 'none' : 'str'}</span>
-                </div>
+              <section className="ol-var">
+                <h3>Returned by seal</h3>
                 {state.sealed === null ? (
-                  <div className="ol-empty ol-empty--small">
-                    <span>not sealed yet</span>
-                  </div>
+                  <p className="ol-empty">Not called.</p>
                 ) : (
-                  <div className="ol-sealed">"{state.sealed}"</div>
+                  <p className="ol-sealed">"{state.sealed}"</p>
                 )}
-              </div>
+              </section>
             </div>
           </div>
 
-          <div className="ol-expr">
-            <span className="anno anno-weak">last expression</span>
+          <p className="ol-expr">
+            <span>Last expression</span>
             <code>{state.expr}</code>
+          </p>
+        </div>
+
+        <div className="ol-controls">
+          <div className="ol-controls-head">
+            <h3>Operations</h3>
+            <button
+              type="button"
+              className="btn btn-quiet"
+              onClick={() => setState(INITIAL)}
+            >
+              Reset
+            </button>
           </div>
+          {GROUPS.map((group) => (
+            <section className="ol-group" key={group.title}>
+              <h4>{group.title}</h4>
+              <div className="ol-buttons">
+                {group.items.map((item) => (
+                  <button
+                    key={item.action}
+                    type="button"
+                    className={`ol-op${item.danger ? ' is-danger' : ''}`}
+                    onClick={() => act(item.action)}
+                    title={item.hint}
+                    aria-label={`${item.label}. ${item.hint}`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
       </div>
 
-      <div className="ol-log lab-log" aria-label="Operation log">
-        <div className="anno ol-log-title">trace</div>
+      <div className="ol-log">
+        <h3>Trace</h3>
         <ol>
           {state.log.map((entry, index) => (
-            <li key={index} className={`ol-log-line is-${entry.kind}`}>
-              <span className="ol-log-dot" aria-hidden="true" />
+            <li key={index} className={`is-${entry.kind}`}>
               <code>{entry.text}</code>
             </li>
           ))}

@@ -41,12 +41,12 @@ const MODES: { id: Mode; label: string; syntax: string; hint: string }[] = [
 ];
 
 const SAMPLES: { label: string; type: IntType; op: Op; a: string; b: string; mode: Mode }[] = [
-  { label: 'u8 · 255 + 1', type: 'u8', op: 'add', a: '255', b: '1', mode: 'plain' },
-  { label: 'u8 · wrapping', type: 'u8', op: 'add', a: '255', b: '1', mode: 'wrapping' },
-  { label: 'i8 · -128 - 1', type: 'i8', op: 'sub', a: '-128', b: '1', mode: 'plain' },
-  { label: 'u64 · 20 / 6', type: 'u64', op: 'div', a: '20', b: '6', mode: 'plain' },
-  { label: 'u64 · 7 / 0', type: 'u64', op: 'div', a: '7', b: '0', mode: 'plain' },
-  { label: 'u32 · 65536 * 65536', type: 'u32', op: 'mul', a: '65536', b: '65536', mode: 'plain' },
+  { label: 'u8: 255 + 1', type: 'u8', op: 'add', a: '255', b: '1', mode: 'plain' },
+  { label: 'u8: wrapping', type: 'u8', op: 'add', a: '255', b: '1', mode: 'wrapping' },
+  { label: 'i8: -128 - 1', type: 'i8', op: 'sub', a: '-128', b: '1', mode: 'plain' },
+  { label: 'u64: 20 / 6', type: 'u64', op: 'div', a: '20', b: '6', mode: 'plain' },
+  { label: 'u64: 7 / 0', type: 'u64', op: 'div', a: '7', b: '0', mode: 'plain' },
+  { label: 'u32: 65536 * 65536', type: 'u32', op: 'mul', a: '65536', b: '65536', mode: 'plain' },
 ];
 
 interface EvalResult {
@@ -200,7 +200,7 @@ function evaluate(type: IntType, op: Op, aText: string, bText: string, mode: Mod
     result: clamped,
     wrappedFrom: math,
     kind: overflows ? 'saturate' : 'value',
-    tag: overflows ? `saturating_${opDef.word} · clamped` : `saturating_${opDef.word}`,
+    tag: overflows ? `saturating_${opDef.word} (clamped)` : `saturating_${opDef.word}`,
     expr: `${lit(a, info)}.saturating_${opDef.word}(${lit(b, info)})`,
     detail: overflows
       ? `The exact answer ${math} is clamped to the nearest bound, ${clamped}. This is useful for counters and pixels, not for money.`
@@ -208,6 +208,14 @@ function evaluate(type: IntType, op: Op, aText: string, bText: string, mode: Mod
     goNote: goNoteBase,
   };
 }
+
+const OP_NAMES: Record<Op, string> = {
+  add: 'Add',
+  sub: 'Subtract',
+  mul: 'Multiply',
+  div: 'Divide',
+  rem: 'Remainder',
+};
 
 export function OverflowLab() {
   const [type, setType] = useState<IntType>('u8');
@@ -219,6 +227,9 @@ export function OverflowLab() {
   const info = typeInfo(type);
   const isDiv = op === 'div' || op === 'rem';
   const evaluation = useMemo(() => evaluate(type, op, a, b, mode), [type, op, a, b, mode]);
+  const aCheck = parseLiteral(a, info);
+  const bCheck = parseLiteral(b, info);
+  const activeMode = MODES.find((item) => item.id === mode) ?? MODES[0];
 
   const chooseType = (next: IntType) => {
     setType(next);
@@ -246,17 +257,15 @@ export function OverflowLab() {
     else setB(next.toString());
   };
 
-  const loadSample = (sample: (typeof SAMPLES)[number]) => {
+  const loadSample = (label: string) => {
+    const sample = SAMPLES.find((item) => item.label === label);
+    if (!sample) return;
     setType(sample.type);
     setOp(sample.op);
     setA(sample.a);
     setB(sample.b);
     setMode(sample.mode);
   };
-
-  // Clamp displayed input values when a type switch leaves an old value out of range.
-  const aCheck = parseLiteral(a, info);
-  const bCheck = parseLiteral(b, info);
 
   const rangePercent = (() => {
     if (!evaluation.valid) return 0;
@@ -267,28 +276,28 @@ export function OverflowLab() {
     return Number(((clamped - info.min) * 10000n) / span) / 100;
   })();
 
-  const toneClass = !evaluation.valid
-    ? 'is-bad'
+  const tone = !evaluation.valid
+    ? 'bad'
     : evaluation.kind === 'trap'
-      ? 'is-bad'
-      : evaluation.kind === 'saturate'
-        ? 'is-warn'
-        : evaluation.kind === 'fallback'
-          ? 'is-warn'
-          : 'is-ok';
+      ? 'bad'
+      : evaluation.kind === 'saturate' || evaluation.kind === 'fallback'
+        ? 'warn'
+        : 'ok';
 
   return (
-    <div className="lab-overflow">
-      <div className="ov-grid">
+    <div className="lab overflow">
+      <div className="ov-layout">
         <div className="ov-controls">
-          <div className="ov-field">
-            <span className="anno">integer type</span>
-            <div className="ov-chips" role="group" aria-label="Integer type">
+          <div className="field">
+            <span className="field-label" id="ov-type-label">
+              Type
+            </span>
+            <div className="segmented" role="group" aria-labelledby="ov-type-label">
               {TYPES.map((item) => (
                 <button
                   key={item}
                   type="button"
-                  className={`ov-chip${type === item ? ' is-active' : ''}`}
+                  className={type === item ? 'is-active' : ''}
                   onClick={() => chooseType(item)}
                   aria-pressed={type === item}
                 >
@@ -296,76 +305,89 @@ export function OverflowLab() {
                 </button>
               ))}
             </div>
-            <div className="ov-bounds">
-              <span className="anno anno-weak">range of {type}</span>
-              <code>
-                {info.min.toString()} .. {info.max.toString()}
-              </code>
-            </div>
+            <p className="field-help">
+              Range {info.min.toString()} to {info.max.toString()}.
+            </p>
           </div>
 
-          <div className="ov-field">
-            <span className="anno">operation</span>
-            <div className="ov-ops" role="group" aria-label="Operation">
+          <div className="field">
+            <span className="field-label" id="ov-op-label">
+              Operation
+            </span>
+            <div className="segmented" role="group" aria-labelledby="ov-op-label">
               {OPS.map((item) => (
                 <button
                   key={item.id}
                   type="button"
-                  className={`ov-op${op === item.id ? ' is-active' : ''}`}
+                  className={op === item.id ? 'is-active' : ''}
                   onClick={() => chooseOp(item.id)}
                   aria-pressed={op === item.id}
+                  title={item.symbol}
                 >
-                  <span className="ov-op-symbol">{item.symbol}</span>
-                  <span className="ov-op-name">{item.word}</span>
+                  {OP_NAMES[item.id]}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="ov-field">
-            <span className="anno">operands</span>
+          <div className="field">
+            <span className="field-label">Operands</span>
             <div className="ov-operands">
               <div className={`ov-operand${!aCheck.ok ? ' is-invalid' : ''}`}>
-                <label className="anno anno-weak" htmlFor="ov-a">
+                <label className="field-label" htmlFor="ov-a">
                   a
                 </label>
                 <div className="ov-input-row">
-                  <button type="button" className="ov-step" onClick={() => stepOperand('a', -1n)} aria-label="Decrease a by 1">
+                  <button
+                    type="button"
+                    onClick={() => stepOperand('a', -1n)}
+                    aria-label="Decrease a by 1"
+                  >
                     −
                   </button>
                   <input
                     id="ov-a"
-                    className="ov-input"
                     value={a}
                     inputMode="numeric"
                     spellCheck={false}
                     onChange={(event) => setA(event.target.value)}
                   />
-                  <button type="button" className="ov-step" onClick={() => stepOperand('a', 1n)} aria-label="Increase a by 1">
+                  <button
+                    type="button"
+                    onClick={() => stepOperand('a', 1n)}
+                    aria-label="Increase a by 1"
+                  >
                     +
                   </button>
                 </div>
               </div>
-              <span className="ov-op-mid" aria-hidden="true">
+              <span className="ov-op-symbol" aria-hidden="true">
                 {OPS.find((item) => item.id === op)?.symbol}
               </span>
               <div className={`ov-operand${!bCheck.ok ? ' is-invalid' : ''}`}>
-                <label className="anno anno-weak" htmlFor="ov-b">
+                <label className="field-label" htmlFor="ov-b">
                   b
                 </label>
                 <div className="ov-input-row">
-                  <button type="button" className="ov-step" onClick={() => stepOperand('b', -1n)} aria-label="Decrease b by 1">
+                  <button
+                    type="button"
+                    onClick={() => stepOperand('b', -1n)}
+                    aria-label="Decrease b by 1"
+                  >
                     −
                   </button>
                   <input
                     id="ov-b"
-                    className="ov-input"
                     value={b}
                     inputMode="numeric"
                     spellCheck={false}
                     onChange={(event) => setB(event.target.value)}
                   />
-                  <button type="button" className="ov-step" onClick={() => stepOperand('b', 1n)} aria-label="Increase b by 1">
+                  <button
+                    type="button"
+                    onClick={() => stepOperand('b', 1n)}
+                    aria-label="Increase b by 1"
+                  >
                     +
                   </button>
                 </div>
@@ -373,9 +395,11 @@ export function OverflowLab() {
             </div>
           </div>
 
-          <div className="ov-field">
-            <span className="anno">how to handle overflow</span>
-            <div className="ov-modes" role="group" aria-label="Overflow handling">
+          <div className="field">
+            <span className="field-label" id="ov-mode-label">
+              Overflow handling
+            </span>
+            <div className="ov-modes" role="group" aria-labelledby="ov-mode-label">
               {MODES.map((item) => (
                 <button
                   key={item.id}
@@ -384,99 +408,109 @@ export function OverflowLab() {
                   onClick={() => setMode(item.id)}
                   aria-pressed={mode === item.id}
                   disabled={isDiv && item.id !== 'plain'}
-                  title={isDiv && item.id !== 'plain' ? 'Division and remainder use the plain operator; zero always traps.' : item.hint}
+                  title={isDiv && item.id !== 'plain' ? 'Division and remainder use the plain operator.' : item.hint}
                 >
-                  <span className="ov-mode-label">{item.label}</span>
+                  <span>{item.label}</span>
                   <code>{item.syntax}</code>
-                  <span className="ov-mode-hint">
-                    {isDiv && item.id !== 'plain' ? 'Not offered for / or % in this lab; zero traps.' : item.hint}
-                  </span>
                 </button>
               ))}
             </div>
+            <p className="field-help">
+              {isDiv && mode !== 'plain'
+                ? 'Division and remainder use the plain operator. Division by zero traps.'
+                : activeMode.hint}
+            </p>
           </div>
 
-          <div className="ov-field">
-            <span className="anno anno-weak">try a case</span>
-            <div className="ov-samples" role="group" aria-label="Example cases">
+          <div className="field">
+            <label className="field-label" htmlFor="ov-example">
+              Examples
+            </label>
+            <select
+              id="ov-example"
+              className="select-input"
+              value=""
+              onChange={(event) => loadSample(event.target.value)}
+            >
+              <option value="">Choose an example</option>
               {SAMPLES.map((sample) => (
-                <button
-                  key={sample.label}
-                  type="button"
-                  className="chip"
-                  onClick={() => loadSample(sample)}
-                >
+                <option key={sample.label} value={sample.label}>
                   {sample.label}
-                </button>
+                </option>
               ))}
-            </div>
+            </select>
           </div>
         </div>
 
         <div className="ov-stage">
-          <div className="ov-expr-card">
-            <span className="anno anno-weak">expression</span>
-            <code className="ov-expr">{evaluation.expr}</code>
-          </div>
+          <p className="ov-expr">
+            <code>{evaluation.expr}</code>
+          </p>
 
-          <div className={`ov-result ${toneClass}`} role="status" aria-live="polite">
-            <div className="ov-result-head">
-              <span className="anno">{evaluation.valid ? evaluation.tag : 'cannot evaluate'}</span>
-              <span className="ov-result-type">{type}</span>
-            </div>
+          <div className={`ov-result is-${tone}`} role="status" aria-live="polite">
+            <p className="field-label">
+              {evaluation.valid
+                ? evaluation.kind === 'trap'
+                  ? 'Trap'
+                  : evaluation.tag
+                : 'Invalid operand'}
+            </p>
             {evaluation.valid ? (
               evaluation.kind === 'trap' ? (
                 <>
-                  <div className="ov-result-big">trap: {evaluation.trap}</div>
-                  <p className="ov-result-detail">{evaluation.detail}</p>
+                  <p className="ov-value">Trap: {evaluation.trap}</p>
+                  <p>{evaluation.detail}</p>
                 </>
               ) : (
                 <>
-                  <div className="ov-result-big">{evaluation.result?.toString()}</div>
-                  <p className="ov-result-detail">{evaluation.detail}</p>
+                  <p className="ov-value">{evaluation.result?.toString()}</p>
+                  <p>{evaluation.detail}</p>
                 </>
               )
             ) : (
               <>
-                <div className="ov-result-big">invalid operand</div>
-                <p className="ov-result-detail">{evaluation.inputError}</p>
+                <p className="ov-value">Invalid operand</p>
+                <p>{evaluation.inputError}</p>
               </>
             )}
           </div>
 
           {evaluation.valid && (
             <div className="ov-range">
-              <div className="ov-range-head">
-                <span className="anno anno-weak">{info.min.toString()}</span>
-                <span className="anno anno-weak">range of {type}</span>
-                <span className="anno anno-weak">{info.max.toString()}</span>
+              <div className="ov-range-labels" aria-hidden="true">
+                <span>{info.min.toString()}</span>
+                <span>{info.max.toString()}</span>
               </div>
               <div className={`ov-range-track${evaluation.kind === 'trap' ? ' is-trap' : ''}`} aria-hidden="true">
-                <i style={{ width: `${evaluation.kind === 'trap' ? 100 : Math.max(0, Math.min(100, rangePercent))}%` }} />
+                <i
+                  style={{
+                    width: `${evaluation.kind === 'trap' ? 100 : Math.max(0, Math.min(100, rangePercent))}%`,
+                  }}
+                />
               </div>
-              <p className="ov-range-caption">
+              <p className="field-help">
                 {evaluation.kind === 'trap'
-                  ? 'The exact mathematical result falls outside this bar.'
+                  ? 'The exact mathematical result falls outside this range.'
                   : evaluation.kind === 'fallback' && evaluation.result === 0n
-                    ? 'Overflow was caught: .None was replaced by 0.'
-                    : `Result sits inside the ${type} range.`}
+                    ? 'Overflow was caught as .None and replaced by 0.'
+                    : `The result sits inside the ${type} range.`}
               </p>
             </div>
           )}
 
           <div className="ov-notes">
-            <div className="ov-note">
-              <div className="anno">go mental model</div>
+            <section>
+              <h3>In Go</h3>
               <p>{evaluation.goNote}</p>
-            </div>
-            <div className="ov-note">
-              <div className="anno">blood rule</div>
+            </section>
+            <section>
+              <h3>In Blood</h3>
               <p>
-                Overflow is a trap in every build mode. To wrap, check, or clamp, call the named method:
-                <code>wrapping_add</code>, <code>checked_add</code>, <code>saturating_add</code> (and the same for <code>sub</code> and <code>mul</code>).
-                Explicit conversions such as <code>257u64.to_u8()</code> keep the low bits (→ 1).
+                Overflow is a trap in every build mode. Call <code>wrapping_add</code>,{' '}
+                <code>checked_add</code> or <code>saturating_add</code> when you want another behaviour.
+                Explicit conversions such as <code>257u64.to_u8()</code> keep the low bits.
               </p>
-            </div>
+            </section>
           </div>
         </div>
       </div>

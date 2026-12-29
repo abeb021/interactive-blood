@@ -36,7 +36,12 @@ function advance(door: Door, other: Door, interlock: boolean): Door | null {
   return 0;
 }
 
-function step(inner: Door, outer: Door, action: Action, interlock: boolean): { inner: Door; outer: Door } | null {
+function step(
+  inner: Door,
+  outer: Door,
+  action: Action,
+  interlock: boolean,
+): { inner: Door; outer: Door } | null {
   if (action === 'inner') {
     const next = advance(inner, outer, interlock);
     return next === null ? null : { inner: next, outer };
@@ -90,11 +95,11 @@ function explore(interlock: boolean): ModelResult {
     const actions: Action[] = [];
     let cursor = BAD;
     while (cursor !== START) {
-      const stepBack = prev.get(cursor);
-      if (!stepBack) break;
-      actions.unshift(stepBack.action);
-      states.unshift(stepBack.from);
-      cursor = stepBack.from;
+      const previous = prev.get(cursor);
+      if (!previous) break;
+      actions.unshift(previous.action);
+      states.unshift(previous.from);
+      cursor = previous.from;
     }
     pathStates = states;
     pathActions = actions;
@@ -123,104 +128,90 @@ export function ModelLab() {
   const total = result.nodes.length;
   const complete = explored >= total;
   const pathIndex = new Map(result.pathStates.map((key, index) => [key, index]));
+  const verdictClass = complete ? result.verdict.toLowerCase() : 'exploring';
 
   return (
-    <div className="lab-model">
-      <div className="mdl-controls">
-        <div className="mdl-switch-card">
-          <div className="mdl-switch-copy">
-            <span className="anno">design switch</span>
-            <code>interlock: {String(interlock)}</code>
-            <p>
-              When on, a <code>Cleared</code> door checks the other door again at the moment of opening. Switch it off to see
-              the failure the checker finds.
-            </p>
+    <div className="lab model">
+      <div className="mdl-layout">
+        <div className="mdl-controls">
+          <div className="mdl-switch-row">
+            <div>
+              <label className="field-label" htmlFor="mdl-interlock">
+                Interlock
+              </label>
+              <p className="field-help">
+                {interlock
+                  ? 'A cleared door checks the other door again before it opens.'
+                  : 'Doors open without rechecking the other side.'}
+              </p>
+            </div>
+            <button
+              id="mdl-interlock"
+              type="button"
+              role="switch"
+              aria-checked={interlock}
+              className={`switch${interlock ? ' is-on' : ''}`}
+              onClick={() => setInterlock((value) => !value)}
+            >
+              <span className="switch-knob" aria-hidden="true" />
+              <span className="sr-only">{interlock ? 'Turn interlock off' : 'Turn interlock on'}</span>
+            </button>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={interlock}
-            aria-label="Interlock enabled"
-            className={`mdl-switch${interlock ? ' is-on' : ' is-off'}`}
-            onClick={() => setInterlock((value) => !value)}
-          >
-            <span className="mdl-switch-knob" aria-hidden="true" />
-          </button>
-        </div>
 
-        <div className="mdl-actions">
-          <button
-            type="button"
-            className="lab-action lab-action--ghost"
-            onClick={() => setExplored(1)}
-            disabled={explored <= 1}
-          >
-            ↺ reset exploration
-          </button>
-          <button
-            type="button"
-            className="lab-action lab-action--primary"
-            onClick={() => setExplored((value) => Math.min(total, value + 1))}
-            disabled={complete}
-          >
-            explore next state →
-          </button>
-          <button
-            type="button"
-            className="lab-action lab-action--ghost"
-            onClick={() => setExplored(total)}
-            disabled={complete}
-          >
-            show all
-          </button>
-        </div>
+          <div className="mdl-actions">
+            <button
+              type="button"
+              className="btn btn-quiet"
+              onClick={() => setExplored(1)}
+              disabled={explored <= 1}
+            >
+              Reset exploration
+            </button>
+            <button
+              type="button"
+              className="btn btn-quiet"
+              onClick={() => setExplored((value) => Math.min(total, value + 1))}
+              disabled={complete}
+            >
+              Next state
+            </button>
+            <button
+              type="button"
+              className="btn btn-quiet"
+              onClick={() => setExplored(total)}
+              disabled={complete}
+            >
+              Show all
+            </button>
+          </div>
+          <p className="mdl-progress">
+            Visited {Math.min(explored, total)} of {total} reachable states.
+          </p>
 
-        <div className="mdl-code-card">
-          <div className="anno anno-weak">blood model</div>
-          <pre className="mdl-code">
-            <code>{`let model = verify.spec<Airlock, State, Action>(
+          <details className="mdl-details">
+            <summary>Model code</summary>
+            <pre>
+              <code>{`let model = verify.spec<Airlock, State, Action>(
     Airlock { interlock: ${interlock} }
 )
 model.try_explore(.{ name: "airlock" }).verdict`}</code>
-          </pre>
+            </pre>
+          </details>
         </div>
 
-        <p className="mdl-footnote">
-          The checker explores every state reachable from <code>(Shut, Shut)</code>. A <code>Proved</code> verdict covers this
-          finite model only; <code>conform</code> is what relates it back to the implementation. In the browser lab the
-          exploration runs in JavaScript with the same transition function as the Blood example.
-        </p>
-      </div>
-
-      <div className="mdl-board">
-        <div className="mdl-board-head">
-          <div>
-            <div className="anno anno-weak">state space · 3 × 3</div>
-            <h3 className="mdl-board-title">Airlock doors</h3>
-          </div>
-          <div className="mdl-legend">
-            <span><i className="mdl-dot is-init" /> initial</span>
-            <span><i className="mdl-dot is-reach" /> reachable</span>
-            <span><i className="mdl-dot is-bad" /> invariant broken</span>
-            <span><i className="mdl-dot is-path" /> counterexample</span>
-          </div>
-        </div>
-
-        <div className="mdl-grid-wrap">
-          <div className="mdl-axis-top anno anno-weak">outer door →</div>
+        <div className="mdl-board">
+          <p className="mdl-caption">Rows show the inner door. Columns show the outer door.</p>
           <div className="mdl-grid" role="table" aria-label="Airlock reachable states">
-            <div className="mdl-corner anno anno-weak" role="columnheader">
-              inner ↓
-            </div>
+            <div className="mdl-corner" role="columnheader" />
             {DOOR_NAMES.map((name) => (
               <div className="mdl-col-head" role="columnheader" key={`col-${name}`}>
-                <span className="anno">{name}</span>
+                {name}
               </div>
             ))}
             {[0, 1, 2].map((innerValue) => (
-              <div className="mdl-row-group" role="row" key={`row-${innerValue}`} style={{ display: 'contents' }}>
+              <div className="mdl-row-group" role="row" key={`row-${innerValue}`}>
                 <div className="mdl-row-head" role="rowheader">
-                  <span className="anno">{DOOR_NAMES[innerValue]}</span>
+                  {DOOR_NAMES[innerValue]}
                 </div>
                 {[0, 1, 2].map((outerValue) => {
                   const key = stateKey(innerValue as Door, outerValue as Door);
@@ -229,105 +220,96 @@ model.try_explore(.{ name: "airlock" }).verdict`}</code>
                   const isPath = complete && Boolean(result.bad) && pathIndex.has(key);
                   const isBad = key === BAD;
                   const isStart = key === START;
-                  const stepNo = pathIndex.get(key);
+                  const stepNumber = pathIndex.get(key);
+                  const status = !node
+                    ? 'Unreachable'
+                    : !discovered
+                      ? 'Not visited'
+                      : isPath
+                        ? `Step ${(stepNumber ?? 0) + 1}`
+                        : isStart
+                          ? 'Start'
+                          : 'Reachable';
                   return (
                     <div
                       key={key}
                       role="cell"
-                      aria-label={`inner ${DOOR_NAMES[innerValue]}, outer ${DOOR_NAMES[outerValue]}: ${!node ? 'unreachable' : !discovered ? 'not yet visited' : isPath ? `counterexample step ${stepNo}` : 'reachable'}`}
+                      aria-label={`Inner ${DOOR_NAMES[innerValue]}, outer ${DOOR_NAMES[outerValue]}: ${status}${isBad && discovered ? ', both doors open' : ''}`}
                       className={`mdl-cell${!node ? ' is-unreachable' : !discovered ? ' is-pending' : ' is-reached'}${
-                        isBad ? ' is-bad' : ''
-                      }${isPath ? ' is-path' : ''}${isStart ? ' is-start' : ''}`}
+                        isPath ? ' is-path' : ''
+                      }${isStart ? ' is-start' : ''}`}
                     >
-                      <div className="mdl-cell-top">
-                        <span className="mdl-cell-name">
-                          {DOOR_NAMES[innerValue]} / {DOOR_NAMES[outerValue]}
-                        </span>
-                        {isStart && <span className="mdl-cell-badge">init</span>}
-                        {isPath && <span className="mdl-cell-badge is-path">{stepNo}</span>}
-                      </div>
-                      <div className="mdl-cell-status">
-                        {!node ? (
-                          'unreachable'
-                        ) : !discovered ? (
-                          'not yet visited'
-                        ) : isBad ? (
-                          'both doors open'
-                        ) : (
-                          `depth ${node.dist}`
-                        )}
-                      </div>
-                      {node && discovered && isBad && <span className="mdl-cell-tag">invariant broken</span>}
+                      <span className="mdl-cell-status">{status}</span>
+                      {isBad && discovered && <span className="mdl-cell-note">Both open</span>}
                     </div>
                   );
                 })}
               </div>
             ))}
           </div>
+
+          <div className={`mdl-verdict is-${verdictClass}`} role="status" aria-live="polite">
+            <div>
+              <h3>{complete ? result.verdict : `Exploring ${explored} of ${total}`}</h3>
+              <p>
+                {!complete
+                  ? 'Step through states in discovery order, or show all to read the verdict.'
+                  : result.verdict === 'Proved'
+                    ? 'Every reachable state was visited and none has both doors open.'
+                    : 'A reachable state has both doors open. The highlighted cells show the shortest path to it.'}
+              </p>
+            </div>
+            <dl className="mdl-stats">
+              <div>
+                <dt>States reached</dt>
+                <dd>
+                  {Math.min(explored, total)} of {total}
+                </dd>
+              </div>
+              <div>
+                <dt>Transitions checked</dt>
+                <dd>{result.transitions}</dd>
+              </div>
+              <div>
+                <dt>Shortest bad path</dt>
+                <dd>{result.bad ? `${result.pathStates.length - 1} actions` : 'None'}</dd>
+              </div>
+            </dl>
+          </div>
+
+          {complete && result.verdict === 'Violated' && (
+            <div className="mdl-path">
+              <h4>Counterexample</h4>
+              <ol>
+                {result.pathActions.map((action, index) => (
+                  <li key={`${action}-${index}`}>
+                    <code>{action}</code>
+                  </li>
+                ))}
+              </ol>
+              <p>
+                Both doors are cleared while shut, then opened without a second check. The invariant fails
+                after {result.pathActions.length} actions.
+              </p>
+            </div>
+          )}
+
+          {complete && result.verdict === 'Proved' && (
+            <div className="mdl-path">
+              <h4>Why it holds</h4>
+              <p>
+                A door can only open after passing through Cleared while the other door is not Open. With the
+                interlock, that check repeats at the opening step, so both doors can never be Open together.
+              </p>
+            </div>
+          )}
         </div>
-
-        <div className={`mdl-verdict is-${complete ? result.verdict.toLowerCase() : 'running'}`} role="status" aria-live="polite">
-          <div className="mdl-verdict-main">
-            <div className="anno">{complete ? 'verdict' : 'exploring'}</div>
-            <div className="mdl-verdict-word">
-              {complete ? result.verdict : `BFS ${explored}/${total}`}
-            </div>
-            <p>
-              {!complete
-                ? 'Step through states in discovery order, or show all to read the verdict.'
-                : result.verdict === 'Proved'
-                  ? 'Every reachable state was visited and none has both doors Open. With interlock = true, the bad state is unreachable.'
-                  : 'A reachable state has both doors Open. The highlighted cells are the shortest counterexample path from (Shut, Shut).'}
-            </p>
-          </div>
-          <div className="mdl-stats">
-            <div>
-              <span className="mdl-stat-num">
-                {complete ? total : explored}
-                <small> / 9</small>
-              </span>
-              <span className="anno anno-weak">states reached</span>
-            </div>
-            <div>
-              <span className="mdl-stat-num">{result.transitions}</span>
-              <span className="anno anno-weak">transitions checked</span>
-            </div>
-            <div>
-              <span className="mdl-stat-num">{result.bad ? result.pathStates.length - 1 : '—'}</span>
-              <span className="anno anno-weak">shortest bad path</span>
-            </div>
-          </div>
-        </div>
-
-        {complete && result.verdict === 'Violated' && (
-          <div className="mdl-path" aria-label="Counterexample actions">
-            <span className="anno anno-weak">counterexample</span>
-            <div className="mdl-path-chain">
-              {result.pathActions.map((action, index) => (
-                <span className="mdl-path-step" key={`${action}-${index}`}>
-                  <span className="mdl-path-n">{index + 1}</span>
-                  <code>{action}</code>
-                  {index < result.pathActions.length - 1 && <span className="mdl-path-arrow" aria-hidden="true">→</span>}
-                </span>
-              ))}
-            </div>
-            <p className="mdl-path-note">
-              inner clears, outer clears, inner opens, outer opens. Nothing checks the other door at the second opening, so the
-              invariant fails after {result.pathActions.length} actions.
-            </p>
-          </div>
-        )}
-
-        {complete && result.verdict === 'Proved' && (
-          <div className="mdl-path is-proved">
-            <span className="anno anno-weak">why it holds</span>
-            <p className="mdl-path-note">
-              To open a door, it must pass through <code>Cleared</code> while the other door is not <code>Open</code>. With the
-              interlock, that check repeats at the opening step, so both doors can never be <code>Open</code> together.
-            </p>
-          </div>
-        )}
       </div>
+
+      <p className="lab-note">
+        A Proved verdict covers this finite model only. The <code>conform</code> check relates a model back to
+        its implementation and runs with the real Blood toolchain, outside this browser lab.
+      </p>
     </div>
   );
 }

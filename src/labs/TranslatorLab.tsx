@@ -12,13 +12,11 @@ function lineIndex(source: string, match: string): number {
 
 function CodePane({
   title,
-  subtitle,
   source,
   activeLine,
   tone,
 }: {
   title: string;
-  subtitle: string;
   source: string;
   activeLine: number;
   tone: 'go' | 'blood';
@@ -27,21 +25,14 @@ function CodePane({
   return (
     <div className={`tl-pane tl-pane--${tone}`}>
       <div className="tl-pane-head">
-        <span className="tl-pane-tag">
-          <i className={`compare-dot compare-dot--${tone === 'go' ? 'go' : 'blood'}`} aria-hidden="true" />
-          <span className="anno">{title}</span>
-        </span>
-        <span className="anno anno-weak">{subtitle}</span>
+        <span className="mono">{title}</span>
       </div>
       <pre className="tl-code" aria-label={`${title} code`}>
         <code>
           {lines.map((line, index) => (
-            <span
-              key={index}
-              className={`tl-line${index === activeLine ? ' is-active' : ''}`}
-            >
+            <span key={index} className={`tl-line${index === activeLine ? ' is-active' : ''}`}>
               <span className="tl-ln" aria-hidden="true">
-                {String(index + 1).padStart(2, '0')}
+                {index + 1}
               </span>
               <span className="tl-src">{line || ' '}</span>
             </span>
@@ -69,91 +60,68 @@ export function TranslatorLab() {
   };
 
   return (
-    <div className="lab-translator">
-      <div className="tl-head">
-        <div>
-          <div className="anno anno-weak">pick a Go pattern</div>
-          <div className="filter-chips tl-samples" role="group" aria-label="Go to Blood samples">
+    <div className="lab translator">
+      <div className="lab-bar">
+        <label className="select-field">
+          <span>Go pattern</span>
+          <select value={sampleId} onChange={(event) => chooseSample(event.target.value)}>
             {TRANSLATE_SAMPLES.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`chip${item.id === sampleId ? ' is-active' : ''}`}
-                onClick={() => chooseSample(item.id)}
-                aria-pressed={item.id === sampleId}
-              >
+              <option key={item.id} value={item.id}>
                 {item.label}
-              </button>
+              </option>
             ))}
-          </div>
-        </div>
-        <div className="tl-sample-meta">
-          <span className="anno">{sample.tagline}</span>
-          <button
-            type="button"
-            className="lab-action lab-action--ghost"
-            onClick={() => void copy(sample.blood)}
-          >
-            {copied ? 'copied ✓' : 'copy Blood'}
-          </button>
-        </div>
+          </select>
+        </label>
+        <button type="button" className="btn btn-quiet" onClick={() => void copy(sample.blood)}>
+          {copied ? 'Copied' : 'Copy Blood'}
+        </button>
       </div>
 
       <div className="tl-grid">
-        <CodePane title="GO" subtitle="what you write today" source={sample.go} activeLine={goLine} tone="go" />
-        <CodePane title="BLOOD" subtitle="the same job, translated" source={sample.blood} activeLine={bloodLine} tone="blood" />
+        <CodePane title="Go" source={sample.go} activeLine={goLine} tone="go" />
+        <CodePane title="Blood" source={sample.blood} activeLine={bloodLine} tone="blood" />
       </div>
 
       <div className="tl-steps">
-        <div className="tl-step-tabs" role="tablist" aria-label="Translation steps">
+        <div className="tl-step-list" role="tablist" aria-label="Translation steps">
           {sample.steps.map((item, index) => (
             <button
               key={item.title}
               type="button"
               role="tab"
               aria-selected={index === stepIndex}
-              className={`tl-step-tab${index === stepIndex ? ' is-active' : ''}`}
+              className={`tl-step${index === stepIndex ? ' is-active' : ''}`}
               onClick={() => setStepIndex(index)}
             >
-              <span className="tl-step-n">{String(index + 1).padStart(2, '0')}</span>
-              <span>{item.title}</span>
+              {item.title}
             </button>
           ))}
         </div>
-        <div className="tl-step-body" role="tabpanel" aria-live="polite">
-          <div className="anno tl-step-kicker">
-            step {String(stepIndex + 1).padStart(2, '0')} / {String(sample.steps.length).padStart(2, '0')} · {step.title}
-          </div>
+        <div className="tl-step-body" role="tabpanel">
+          <h3>{step.title}</h3>
           <p>
             <RichText text={step.body} />
           </p>
-          <div className="tl-step-nav">
+          <div className="lab-nav">
             <button
               type="button"
-              className="lab-action lab-action--ghost"
+              className="btn btn-quiet"
               onClick={() => setStepIndex((value) => Math.max(0, value - 1))}
               disabled={stepIndex === 0}
             >
-              ← previous
+              Back
             </button>
             <button
               type="button"
-              className="lab-action lab-action--primary"
-              onClick={() =>
-                setStepIndex((value) => Math.min(sample.steps.length - 1, value + 1))
-              }
+              className="btn btn-quiet"
+              onClick={() => setStepIndex((value) => Math.min(sample.steps.length - 1, value + 1))}
               disabled={stepIndex >= sample.steps.length - 1}
             >
-              next step →
+              Next step
             </button>
           </div>
         </div>
       </div>
-
-      <p className="lab-footnote">
-        Go samples are illustrative; the Blood side targets Blood 0.0.25. Many Blood samples are runnable in
-        the <a href="#/playground">Playground</a> presets.
-      </p>
     </div>
   );
 }

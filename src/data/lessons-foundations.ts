@@ -1,5 +1,5 @@
 import type { Lesson } from './types';
-import { blood, compare, go, shell } from './snippets';
+import { blood, compare, shell } from './snippets';
 
 export const FOUNDATIONS_LESSONS: Lesson[] = [
   {

@@ -8,6 +8,7 @@ export interface Level {
   code: string;
   name: string;
   tagline: string;
+  summary: string;
   description: string;
 }
 

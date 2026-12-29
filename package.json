@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Interactive Blood study book for Go developers — Go to Blood translations, 3D step-through stages, live labs and runnable examples.",
+  "description": "Interactive Blood study book for Go developers \u2014 Go to Blood translations, interactive 2D diagrams, live labs and runnable examples.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -13,10 +13,7 @@
   },
   "dependencies": {
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "three": "^0.187.0",
-    "@react-three/fiber": "^8.18.0",
-    "@react-three/drei": "^9.122.0"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
@@ -24,7 +21,6 @@
     "@vitejs/plugin-react": "^4.2.1",
     "esbuild": "^0.25.12",
     "typescript": "^5.6.3",
-    "vite": "^5.4.11",
-    "@types/three": "^0.187.0"
+    "vite": "^5.4.11"
   }
 }

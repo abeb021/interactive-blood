@@ -110,7 +110,7 @@ function resultFor(strategy: Strategy, final: Outcome): { label: string; output:
   if (strategy === 'propagate') {
     return final.ok
       ? { label: 'main prints value', output: `result = ${final.value}`, tone: 'ok' }
-      : { label: 'failure leaves main · exit 1', output: `blood failure: ${final.failure?.type}`, tone: 'bad' };
+      : { label: 'failure leaves main (exit 1)', output: `blood failure: ${final.failure?.type}`, tone: 'bad' };
   }
   if (strategy === 'fallback') {
     return final.ok
@@ -172,148 +172,143 @@ test "wiring" {
   const simulation = useMemo(() => simulate(input), [input]);
   const result = useMemo(() => resultFor(strategy, simulation.final), [strategy, simulation.final]);
   const failedStep = simulation.steps.find((step) => step.outcome && !step.outcome.ok);
+  const activeStrategy = STRATEGIES.find((item) => item.id === strategy) ?? STRATEGIES[0];
 
   return (
-    <div className="lab-failures">
-      <div className="fl-top">
+    <div className="lab failures">
+      <div className="fl-layout">
         <div className="fl-controls">
-          <div className="fl-field">
-            <label className="anno" htmlFor="fl-input">
-              input string
+          <div className="field">
+            <label className="field-label" htmlFor="fl-input">
+              Input
             </label>
             <input
               id="fl-input"
-              className="fl-input"
+              className="text-input"
               value={input}
               maxLength={24}
               spellCheck={false}
               autoComplete="off"
               onChange={(event) => setInput(event.target.value)}
-              aria-describedby="fl-input-hint"
             />
-            <div className="fl-samples" role="group" aria-label="Sample inputs">
+            <div className="text-options" role="group" aria-label="Sample inputs">
               {SAMPLES.map((sample) => (
                 <button
                   key={sample}
                   type="button"
-                  className={`chip${input === sample ? ' is-active' : ''}`}
+                  className={input === sample ? 'is-active' : ''}
                   onClick={() => setInput(sample)}
-                  aria-pressed={input === sample}
                 >
                   {sample}
                 </button>
               ))}
             </div>
-            <p id="fl-input-hint" className="fl-hint">
-              Try a valid age, a minor, an elderly age, or text that is not a number.
-            </p>
           </div>
 
-          <div className="fl-field">
-            <span className="anno">how the caller handles failure</span>
-            <div className="fl-strategies" role="group" aria-label="Failure handling strategy">
+          <div className="field">
+            <span className="field-label" id="fl-strategy-label">
+              Handler
+            </span>
+            <div className="segmented" role="group" aria-labelledby="fl-strategy-label">
               {STRATEGIES.map((item) => (
                 <button
                   key={item.id}
                   type="button"
-                  className={`fl-strategy${strategy === item.id ? ' is-active' : ''}`}
+                  className={strategy === item.id ? 'is-active' : ''}
                   onClick={() => setStrategy(item.id)}
                   aria-pressed={strategy === item.id}
                   title={item.hint}
                 >
-                  <span className="fl-strategy-label">{item.label}</span>
-                  <code>{item.hint}</code>
+                  {item.label}
                 </button>
               ))}
             </div>
+            <p className="field-help">
+              <code>{activeStrategy.hint}</code>
+            </p>
           </div>
 
-          <label className="fl-toggle">
+          <label className="check">
             <input
               type="checkbox"
               checked={forgetTooYoung}
               onChange={(event) => setForgetTooYoung(event.target.checked)}
             />
             <span>
-              <span className="fl-toggle-title">Forget <code>TooYoung</code> in <code>double</code>&apos;s fails row</span>
-              <span className="fl-toggle-hint">See the compiler catch an unhandled failure before any code runs.</span>
+              Remove <code>TooYoung</code> from <code>double</code>&apos;s fails row
             </span>
           </label>
         </div>
 
-        <div className="fl-code-panel">
-          <div className="fl-code-head">
-            <span className="anno">agecheck.blood</span>
-            <span className={`fl-compile ${forgetTooYoung ? 'is-bad' : 'is-ok'}`}>
-              {forgetTooYoung ? 'rejected · unhandled_failure' : 'compiled ✓'}
+        <div className="fl-code">
+          <div className="code-head">
+            <span className="mono code-name">agecheck.blood</span>
+            <span className={`compile-state ${forgetTooYoung ? 'is-bad' : 'is-ok'}`}>
+              {forgetTooYoung ? 'Rejected: unhandled_failure' : 'Compiles'}
             </span>
           </div>
-          <pre className="fl-code" tabIndex={0} aria-label="Blood example with dynamic fails row">
+          <pre className="fl-code-body" tabIndex={0} aria-label="Blood example">
             <code>{source}</code>
           </pre>
           {forgetTooYoung && (
-            <div className="fl-compile-error" role="alert">
-              <div className="anno">blood check</div>
-              <p>
-                <code>rejected unhandled_failure</code>: <code>TooYoung</code> is not handled here — add{' '}
-                <code>TooYoung</code> to <code>double</code>&apos;s <code>fails {'{ ... }'}</code> clause, or handle it with{' '}
-                <code>try</code>/<code>catch</code>.
-              </p>
-            </div>
+            <p className="compile-error" role="alert">
+              <code>double</code> uses <code>?</code> on <code>check_adult</code>, which can fail with{' '}
+              <code>TooYoung</code>. Add it to the fails row, or handle it with <code>try</code> and{' '}
+              <code>catch</code>. The program does not compile, whatever the input is.
+            </p>
           )}
         </div>
       </div>
 
-      <div className="fl-bottom">
-        <div className="fl-steps" aria-label="Pipeline steps">
+      <div className="fl-flow">
+        <ol className="fl-steps" aria-label="Pipeline steps">
           {simulation.steps.map((step) => {
             const reached = step.outcome !== null;
             const ok = step.outcome?.ok ?? false;
             return (
-              <div
+              <li
                 key={step.index}
                 className={`fl-step${!reached ? ' is-skipped' : ok ? ' is-ok' : ' is-bad'}`}
               >
-                <div className="fl-step-head">
-                  <span className="fl-step-n">{String(step.index).padStart(2, '0')}</span>
-                  <span className="anno">{reached ? (ok ? 'returned value' : 'failed') : 'not reached'}</span>
-                </div>
                 <code className="fl-step-call">{step.call}</code>
-                <div className="fl-step-outcome">{reached ? outcomeLabel(step.outcome) : '—'}</div>
+                <span className="fl-step-outcome">
+                  {reached ? outcomeLabel(step.outcome) : 'Not reached'}
+                </span>
                 <p>{step.note}</p>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ol>
 
-        <div className="fl-result-wrap">
-          <div className={`fl-result is-${forgetTooYoung ? 'bad' : result.tone}`}>
-            <div className="fl-result-head">
-              <span className="anno">{forgetTooYoung ? 'program does not compile' : result.label}</span>
-              {!forgetTooYoung && <span className="anno anno-weak">strategy · {STRATEGIES.find((s) => s.id === strategy)?.label}</span>}
-            </div>
-            {forgetTooYoung ? (
-              <p className="fl-result-compile">
-                No runtime output. Fix the <code>fails</code> row first: the compiler checks every <code>?</code> statically,
-                whatever the input would be.
+        <div className={`fl-result is-${forgetTooYoung ? 'bad' : result.tone}`}>
+          <h3>{forgetTooYoung ? 'Build failed' : result.label}</h3>
+          {forgetTooYoung ? (
+            <p>Fix the fails row before running. Nothing was executed.</p>
+          ) : (
+            <>
+              <p className="fl-output">{result.output}</p>
+              <p>
+                {failedStep
+                  ? `${failedStep.call} stopped with ${outcomeLabel(failedStep.outcome)}. ${
+                      strategy === 'propagate'
+                        ? 'The failure left main.'
+                        : strategy === 'fallback'
+                          ? 'The fallback replaced it with 0.'
+                          : strategy === 'catch'
+                            ? 'catch matched that failure type.'
+                            : 'The Result value was stored without raising.'
+                    }`
+                  : `Every step returned a value. The computation ended as ${outcomeLabel(simulation.final)}.`}
               </p>
-            ) : (
-              <>
-                <div className="fl-result-value">{result.output}</div>
-                <p className="fl-result-summary">
-                  {failedStep
-                    ? `${failedStep.call} stopped with ${outcomeLabel(failedStep.outcome)}; ${strategy === 'propagate' ? 'the failure left main.' : strategy === 'fallback' ? '?? replaced it with 0.' : strategy === 'catch' ? 'catch matched that failure type.' : 'the Result was stored without raising.'}`
-                    : `All three stages returned values; the computation ended as ${outcomeLabel(simulation.final)}.`}
-                </p>
-              </>
-            )}
-          </div>
-          <p className="lab-footnote">
-            Traps are different from failures: an out-of-bounds index or overflow inside this code would stop the
-            program immediately and could not be caught here. See the <a href="#/labs/overflow">Overflow Lab</a>.
-          </p>
+            </>
+          )}
         </div>
       </div>
+
+      <p className="lab-note">
+        Traps bypass catch and skip defers. An out-of-bounds index or overflow stops the program immediately.
+        Try the <a href="#/labs/overflow">Overflow Lab</a>.
+      </p>
     </div>
   );
 }

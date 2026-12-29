@@ -23,20 +23,18 @@ const orderedLessons = [...LESSONS].sort((a, b) => a.order - b.order);
 
 function NotFound({ message }: { message: string }) {
   return (
-    <section className="plate not-found" data-tone="base">
-      <div className="anno anno-weak">404 · not found</div>
-      <h1 className="display">{BOOK.notFoundTitle}</h1>
-      <p className="lead">{message}</p>
-      <div className="hero-actions">
-        <a className="btn btn-ink" href="#/">
-          Back to cover
-        </a>
-        <a className="btn btn-ghost" href="#/labs">
-          Open labs
-        </a>
-        <a className="btn btn-ghost" href="#/playground">
-          Open playground
-        </a>
+    <section className="page-message">
+      <div className="container">
+        <h1>{BOOK.notFoundTitle}</h1>
+        <p>{message}</p>
+        <div className="hero-actions">
+          <a className="btn btn-primary" href="#/">
+            All lessons
+          </a>
+          <a className="btn btn-ghost" href="#/playground">
+            Playground
+          </a>
+        </div>
       </div>
     </section>
   );
@@ -65,10 +63,8 @@ export default function App() {
         lessons={orderedLessons}
         levels={LEVELS}
         labs={LABS}
-        accent={accent}
         progress={progress.state}
-        onReset={progress.reset}
-        onOpenContents={() => setContentsOpen(true)}
+        search={route.search}
       />
     );
   } else if (route.name === 'lesson') {
@@ -80,14 +76,13 @@ export default function App() {
         lessons={orderedLessons}
         levels={LEVELS}
         labs={LABS}
-        accent={accent}
         progress={progress.state}
         onComplete={progress.markComplete}
         onQuiz={progress.recordQuiz}
         onLast={progress.setLast}
       />
     ) : (
-      <NotFound message={`No lesson with id “${route.id}”.`} />
+      <NotFound message="There is no lesson at this address." />
     );
   } else if (route.name === 'labs') {
     page = <LabsPage labs={LABS} levels={LEVELS} />;
@@ -96,7 +91,7 @@ export default function App() {
     page = lab ? (
       <LabPage lab={lab} labs={LABS} levels={LEVELS} lessons={orderedLessons} />
     ) : (
-      <NotFound message={`No lab with id “${route.id}”.`} />
+      <NotFound message="There is no lab at this address." />
     );
   } else if (route.name === 'playground') {
     page = <PlaygroundPage />;
@@ -110,8 +105,6 @@ export default function App() {
         Skip to content
       </a>
       <Topbar
-        accent={accent}
-        onAccent={setAccent}
         contentsOpen={contentsOpen}
         onToggleContents={() => setContentsOpen((open) => !open)}
       />
@@ -123,33 +116,37 @@ export default function App() {
         labs={LABS}
         route={route}
         completed={progress.state.completed}
+        accent={accent}
+        onAccent={setAccent}
       />
       <main id="main">
         <Suspense
           fallback={
-            <section className="plate" data-tone="base">
-              <div className="anno anno-weak">loading 3d stage…</div>
-            </section>
+            <div className="container page-loading" role="status">
+              Loading…
+            </div>
           }
         >
           {page}
         </Suspense>
       </main>
       <footer className="site-footer">
-        <span className="anno anno-weak">
-          © {new Date().getFullYear()} {BOOK.author} · {BOOK.title} study book · from Go
-        </span>
-        <span className="site-footer-links">
-          <a href="#/">Cover</a>
-          <a href="#/labs">Labs</a>
-          <a href="#/playground">Playground</a>
-          <button type="button" className="footer-btn" onClick={() => setContentsOpen(true)}>
-            Contents
-          </button>
-          <a href={BOOK.repoUrl} target="_blank" rel="noopener noreferrer">
-            GitHub ↗
-          </a>
-        </span>
+        <div className="container footer-inner">
+          <p>
+            By {BOOK.author}. Unofficial guide to Blood {BOOK.bloodVersion}.
+          </p>
+          <nav aria-label="Sources">
+            <a href="https://blood-lang-book.netlify.app/" target="_blank" rel="noopener noreferrer">
+              Blood Book
+            </a>
+            <a href="https://github.com/anomalyco/blood" target="_blank" rel="noopener noreferrer">
+              Blood repository
+            </a>
+            <a href={BOOK.repoUrl} target="_blank" rel="noopener noreferrer">
+              GitHub
+            </a>
+          </nav>
+        </div>
       </footer>
     </>
   );

@@ -3,18 +3,14 @@ import type { LabEntry, Lesson, Level } from '../data/types';
 import type { ProgressState } from '../hooks/useProgress';
 import { CodeBlock } from './CodeBlock';
 import { CompareBlock } from './CompareBlock';
-import { PlateHead } from './PlateHead';
 import { RichText } from './RichText';
 import { SceneVisual } from './SceneVisual';
-
-const pad2 = (n: number) => String(n).padStart(2, '0');
 
 export function LessonPlayer({
   lesson,
   lessons,
   levels,
   labs,
-  accent,
   progress,
   onComplete,
   onQuiz,
@@ -24,7 +20,6 @@ export function LessonPlayer({
   lessons: Lesson[];
   levels: Level[];
   labs: Record<string, LabEntry>;
-  accent: string;
   progress: ProgressState;
   onComplete: (id: string) => void;
   onQuiz: (id: string, choice: number) => void;
@@ -32,37 +27,22 @@ export function LessonPlayer({
 }) {
   const total = lesson.scenes.length;
   const [step, setStep] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const completed = Boolean(progress.completed[lesson.id]);
-  const previouslyCorrect = completed;
   const [selected, setSelected] = useState<number | null>(() =>
-    previouslyCorrect ? (progress.quiz[lesson.id] ?? lesson.checkpoint.answer) : null,
+    completed ? (progress.quiz[lesson.id] ?? lesson.checkpoint.answer) : null,
   );
-  const [checked, setChecked] = useState(previouslyCorrect);
+  const [checked, setChecked] = useState(completed);
   const scene = lesson.scenes[Math.min(step, total - 1)];
   const level = levels.find((item) => item.id === lesson.level);
   const lab = lesson.labId ? labs[lesson.labId] : undefined;
   const currentIndex = lessons.findIndex((item) => item.id === lesson.id);
   const prevLesson = currentIndex > 0 ? lessons[currentIndex - 1] : null;
   const nextLesson = currentIndex >= 0 && currentIndex < lessons.length - 1 ? lessons[currentIndex + 1] : null;
-
   const commands = useMemo(() => lesson.commands ?? [], [lesson.commands]);
 
   useEffect(() => {
     onLast(lesson.id);
   }, [lesson.id, onLast]);
-
-  useEffect(() => {
-    if (!playing) return;
-    if (step >= total - 1) {
-      setPlaying(false);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setStep((value) => Math.min(total - 1, value + 1));
-    }, 3200);
-    return () => window.clearTimeout(timer);
-  }, [playing, step, total]);
 
   useEffect(() => {
     if (step >= total) setStep(Math.max(0, total - 1));
@@ -76,12 +56,10 @@ export function LessonPlayer({
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === 'ArrowRight') {
         event.preventDefault();
-        setPlaying(false);
-        setStep((v) => Math.min(total - 1, v + 1));
+        setStep((value) => Math.min(total - 1, value + 1));
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        setPlaying(false);
-        setStep((v) => Math.max(0, v - 1));
+        setStep((value) => Math.max(0, value - 1));
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -89,7 +67,6 @@ export function LessonPlayer({
   }, [total]);
 
   const goTo = (next: number) => {
-    setPlaying(false);
     setStep(Math.max(0, Math.min(total - 1, next)));
   };
 
@@ -110,128 +87,79 @@ export function LessonPlayer({
 
   return (
     <article className="lesson-page">
-      <section className="plate lesson-hero" data-tone="base">
-        <PlateHead
-          num={`Pl. ${pad2(lesson.order)}/${pad2(lessons.length)}`}
-          name={lesson.concept}
-          meta={`${level?.code ?? lesson.level} · ${lesson.minutes} min · ${
-            completed ? 'completed ✓' : 'in progress'
-          }`}
-        />
-        <div className="lesson-hero-body">
-          <div className="lesson-crumb anno anno-weak">
-            <a href="#/">Cover</a> / {level?.code ?? lesson.level} {level?.name ?? ''} / lesson{' '}
-            {pad2(lesson.order)}
-          </div>
+      <header className="lesson-head">
+        <div className="container">
+          <nav className="crumbs" aria-label="Breadcrumb">
+            <a href="#/">All lessons</a>
+          </nav>
           <h1 className="lesson-title">{lesson.title}</h1>
-          <p className="lead lesson-subtitle"><RichText text={lesson.subtitle} /></p>
-          <div className="lesson-meta">
-            <span className="tag">{level?.code ?? lesson.level} · {level?.name ?? lesson.level}</span>
-            <span className="tag">{lesson.concept}</span>
-            <span className="tag">{lesson.scenes.length} scenes</span>
-            <span className="tag">{lesson.minutes} min</span>
-          </div>
+          <p className="lesson-lede">
+            <RichText text={lesson.subtitle} />
+          </p>
+          <p className="lesson-meta">
+            Lesson {lesson.order} of {lessons.length}. {lesson.minutes} minutes.
+            {level ? ` ${level.name}.` : ''}
+            {completed ? ' Completed.' : ''}
+          </p>
           {lesson.objectives.length > 0 && (
-            <div className="lesson-objectives">
-              <div className="anno anno-weak">after this lesson</div>
-              <ul>
-                {lesson.objectives.map((objective, index) => (
-                  <li key={index}>
-                    <span className="bullet-index">{pad2(index + 1)}</span>
-                    <span><RichText text={objective} /></span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <ul className="objectives" aria-label="What you will learn">
+              {lesson.objectives.map((objective, index) => (
+                <li key={index}>
+                  <RichText text={objective} />
+                </li>
+              ))}
+            </ul>
           )}
         </div>
-      </section>
+      </header>
 
-      <section className="lesson-workspace" aria-label="Interactive lesson">
-        <div className="plate lesson-stage-plate" data-tone="ink">
-          <div className="stage-top">
-            <div className="anno">
-              scene {pad2(step + 1)}/{pad2(total)}
-            </div>
-            <div className="anno anno-weak">
-              {lesson.diagram} · {scene.kicker ?? 'diagram'}
-            </div>
-          </div>
-          <div className="scene-visual" aria-live="polite">
-            <SceneVisual diagram={lesson.diagram} step={step} total={total} accent={accent} />
-          </div>
-          <div className="stage-controls">
-            <div className="stage-buttons">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => goTo(step - 1)}
-                disabled={step === 0}
-                aria-label="Previous scene"
-              >
-                ← Prev
-              </button>
-              <button
-                type="button"
-                className="btn btn-ink"
-                onClick={() => {
-                  if (step >= total - 1) {
-                    setStep(0);
-                    setPlaying(false);
-                  } else {
-                    setPlaying((v) => !v);
-                  }
-                }}
-              >
-                {playing ? 'Pause' : step >= total - 1 ? 'Replay' : 'Play'}
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => goTo(step + 1)}
-                disabled={step >= total - 1}
-                aria-label="Next scene"
-              >
-                Next →
-              </button>
-            </div>
-            <label className="stage-scrubber">
-              <span className="sr-only">Scene {step + 1} of {total}</span>
-              <input
-                type="range"
-                min={0}
-                max={total - 1}
-                step={1}
-                value={step}
-                onChange={(event) => goTo(Number(event.target.value))}
-                aria-label={`Scene ${step + 1} of ${total}`}
-              />
-            </label>
-            <div className="stage-steps" role="tablist" aria-label="Scenes">
+      <section className="lesson-workspace" aria-label="Lesson">
+        <div className="container lesson-grid">
+          <div className="lesson-stage">
+            <div className="stage-tabs" role="tablist" aria-label="Steps">
               {lesson.scenes.map((item, index) => (
                 <button
                   key={index}
                   type="button"
                   role="tab"
                   aria-selected={index === step}
-                  className={`stage-step${index === step ? ' is-active' : ''}${
-                    index < step ? ' is-past' : ''
-                  }`}
+                  className={`stage-tab${index === step ? ' is-active' : ''}`}
                   onClick={() => goTo(index)}
-                  title={item.title}
                 >
-                  <span className="stage-step-n">{pad2(index + 1)}</span>
-                  <span className="stage-step-title">{item.title}</span>
+                  {item.title}
                 </button>
               ))}
             </div>
-          </div>
-        </div>
 
-        <div className="plate lesson-scene-plate" data-tone="base">
-          <div className="scene-panel">
-            {scene.kicker && <div className="anno scene-kicker">{scene.kicker}</div>}
-            <h2 className="scene-title">{scene.title}</h2>
+            <SceneVisual diagram={lesson.diagram} step={step} />
+
+            <div className="stage-foot">
+              <span className="stage-count">
+                Step {step + 1} of {total}
+              </span>
+              <div className="stage-nav">
+                <button
+                  type="button"
+                  className="btn btn-quiet"
+                  onClick={() => goTo(step - 1)}
+                  disabled={step === 0}
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-quiet"
+                  onClick={() => goTo(step + 1)}
+                  disabled={step >= total - 1}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="lesson-scene">
+            <h2>{scene.title}</h2>
             <div className="scene-body">
               {scene.body.map((paragraph, index) => (
                 <p key={index}>
@@ -239,71 +167,67 @@ export function LessonPlayer({
                 </p>
               ))}
             </div>
+
             {scene.compare && <CompareBlock compare={scene.compare} />}
             {scene.code && <CodeBlock block={scene.code} />}
+
             {scene.keyPoints && scene.keyPoints.length > 0 && (
-              <ul className="scene-points">
+              <ul className="points">
                 {scene.keyPoints.map((point, index) => (
                   <li key={index}>
-                    <span className="point-dot" aria-hidden="true" />
-                    <span><RichText text={point} /></span>
+                    <RichText text={point} />
                   </li>
                 ))}
               </ul>
             )}
+
             {scene.note && (
               <aside className="scene-note">
-                <div className="anno">under the hood</div>
-                <p><RichText text={scene.note} /></p>
+                <p>
+                  <span className="scene-note-label">Under the hood.</span>{' '}
+                  <RichText text={scene.note} />
+                </p>
               </aside>
             )}
-            <div className="scene-foot">
-              <span className="anno anno-weak">
-                ← → keys move between scenes · scene {step + 1} of {total}
-              </span>
-            </div>
           </div>
         </div>
       </section>
 
       {commands.length > 0 && (
-        <section className="plate lesson-extra" data-tone="ink">
-          <PlateHead num="CLI" name="Commands from this lesson" meta="copy and run" />
-          <div className="command-grid">
-            {commands.map((item) => (
-              <div className="command-row" key={item.command}>
-                <span className="command-label anno">{item.label}</span>
-                <code>{item.command}</code>
-              </div>
-            ))}
+        <section className="lesson-extra">
+          <div className="container">
+            <h2>Commands</h2>
+            <div className="command-list">
+              {commands.map((item) => (
+                <div className="command-row" key={item.command}>
+                  <span className="command-label">{item.label}</span>
+                  <code>{item.command}</code>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       )}
 
       {lab && (
-        <section className="plate lesson-extra" data-tone="night">
-          <PlateHead num="LAB" name="Apply it interactively" meta="open simulator" />
-          <div className="lab-callout">
+        <section className="lesson-extra">
+          <div className="container practice-row">
             <div>
-              <h3>{lab.title}</h3>
+              <h2>Practice</h2>
               <p>{lab.blurb}</p>
             </div>
-            <a className="btn btn-ink" href={`#/labs/${lab.id}`}>
-              Open lab →
+            <a className="btn btn-ghost" href={`#/labs/${lab.id}`}>
+              Open {lab.title}
             </a>
           </div>
         </section>
       )}
 
-      <section className="plate checkpoint-plate" data-tone="base" id="checkpoint">
-        <PlateHead
-          num="CHECK"
-          name="Checkpoint"
-          meta={checked && correct ? 'passed ✓' : 'one question · pick one'}
-        />
-        <div className="checkpoint-body">
-          <fieldset className="quiz-fieldset">
-            <legend className="quiz-question">
+      <section className="checkpoint" id="checkpoint">
+        <div className="container checkpoint-inner">
+          <h2>Checkpoint</h2>
+          <fieldset className="quiz">
+            <legend>
               <RichText text={lesson.checkpoint.question} />
             </legend>
             <div className="quiz-options">
@@ -311,14 +235,13 @@ export function LessonPlayer({
                 const isSelected = selected === index;
                 const showCorrect = checked && isSelected && correct;
                 const showWrong = checked && isSelected && !correct;
+                const revealAnswer = checked && correct && index === lesson.checkpoint.answer;
                 return (
                   <label
                     key={index}
                     className={`quiz-option${isSelected ? ' is-selected' : ''}${
                       showCorrect ? ' is-correct' : ''
-                    }${showWrong ? ' is-wrong' : ''}${
-                      checked && correct && index === lesson.checkpoint.answer ? ' is-answer' : ''
-                    }`}
+                    }${showWrong ? ' is-wrong' : ''}${revealAnswer ? ' is-correct' : ''}`}
                   >
                     <input
                       type="radio"
@@ -328,21 +251,20 @@ export function LessonPlayer({
                       onChange={() => choose(index)}
                       disabled={checked && correct}
                     />
-                    <span className="quiz-key">{String.fromCharCode(65 + index)}</span>
-                    <span className="quiz-text"><RichText text={option} /></span>
-                    {showCorrect && <span className="quiz-mark" aria-hidden="true">✓</span>}
-                    {showWrong && <span className="quiz-mark" aria-hidden="true">×</span>}
+                    <span className="quiz-text">
+                      <RichText text={option} />
+                    </span>
                   </label>
                 );
               })}
             </div>
           </fieldset>
 
-          <div className="quiz-actions">
+          <div className="checkpoint-actions">
             {!(checked && correct) && (
               <button
                 type="button"
-                className="btn btn-ink"
+                className="btn btn-primary"
                 onClick={checkAnswer}
                 disabled={selected === null}
               >
@@ -350,49 +272,52 @@ export function LessonPlayer({
               </button>
             )}
             {checked && !correct && selected !== null && (
-              <span className="quiz-feedback is-wrong" role="status">
-                Not quite — review the scene above, then try another option.
-              </span>
+              <p className="feedback is-wrong" role="status">
+                Not quite. Review the lesson and try another option.
+              </p>
             )}
             {checked && correct && (
-              <span className="quiz-feedback is-correct" role="status">
-                Correct — lesson marked complete ✓
-              </span>
+              <p className="feedback is-correct" role="status">
+                Correct. Lesson complete.
+              </p>
             )}
           </div>
 
           {checked && correct && (
-            <div className="quiz-explanation" role="status">
-              <div className="anno">why</div>
-              <p><RichText text={lesson.checkpoint.explanation} /></p>
+            <div className="explanation" role="status">
+              <p>
+                <RichText text={lesson.checkpoint.explanation} />
+              </p>
             </div>
           )}
         </div>
       </section>
 
       <nav className="lesson-nav" aria-label="Lesson navigation">
-        {prevLesson ? (
-          <a className="lesson-nav-link" href={`#/lesson/${prevLesson.id}`}>
-            <span className="anno anno-weak">← previous</span>
-            <span>{prevLesson.title}</span>
-          </a>
-        ) : (
-          <a className="lesson-nav-link" href="#/">
-            <span className="anno anno-weak">← back</span>
-            <span>Cover</span>
-          </a>
-        )}
-        {nextLesson ? (
-          <a className="lesson-nav-link lesson-nav-next" href={`#/lesson/${nextLesson.id}`}>
-            <span className="anno anno-weak">next →</span>
-            <span>{nextLesson.title}</span>
-          </a>
-        ) : (
-          <a className="lesson-nav-link lesson-nav-next" href="#/labs">
-            <span className="anno anno-weak">next →</span>
-            <span>Interactive labs</span>
-          </a>
-        )}
+        <div className="container lesson-nav-inner">
+          {prevLesson ? (
+            <a className="lesson-nav-link" href={`#/lesson/${prevLesson.id}`}>
+              <span className="nav-label">Previous lesson</span>
+              <span>{prevLesson.title}</span>
+            </a>
+          ) : (
+            <a className="lesson-nav-link" href="#/">
+              <span className="nav-label">Back</span>
+              <span>All lessons</span>
+            </a>
+          )}
+          {nextLesson ? (
+            <a className="lesson-nav-link lesson-nav-next" href={`#/lesson/${nextLesson.id}`}>
+              <span className="nav-label">Next lesson</span>
+              <span>{nextLesson.title}</span>
+            </a>
+          ) : (
+            <a className="lesson-nav-link lesson-nav-next" href="#/labs">
+              <span className="nav-label">Next</span>
+              <span>Labs</span>
+            </a>
+          )}
+        </div>
       </nav>
     </article>
   );

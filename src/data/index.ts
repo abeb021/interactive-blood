@@ -1,5 +1,4 @@
 import type { Lesson } from './types';
-import { LEVELS } from './levels';
 import { FOUNDATIONS_LESSONS } from './lessons-foundations';
 import { OWNERSHIP_LESSONS } from './lessons-ownership';
 import { SYSTEMS_LESSONS } from './lessons-systems';

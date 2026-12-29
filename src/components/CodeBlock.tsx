@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CodeBlock as CodeBlockData } from '../data/types';
-import { BOOK } from '../book';
 import { detectBloodMode, runBlood } from '../lib/bloodRuntime';
 import type { BloodRunResult, BloodRunMode } from '../lib/bloodRuntime';
 import { openInPlayground } from '../lib/playground';
@@ -33,7 +32,7 @@ export function useCopy() {
       }
       setCopied(true);
       if (timer.current) window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setCopied(false), 1600);
+      timer.current = window.setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
     }
@@ -42,15 +41,7 @@ export function useCopy() {
   return { copied, copy };
 }
 
-export function CodeBlock({
-  block,
-  label,
-  compact = false,
-}: {
-  block: CodeBlockData;
-  label?: string;
-  compact?: boolean;
-}) {
+export function CodeBlock({ block }: { block: CodeBlockData }) {
   const { copied, copy } = useCopy();
   const [phase, setPhase] = useState<'idle' | 'running' | 'done'>('idle');
   const [result, setResult] = useState<BloodRunResult | null>(null);
@@ -71,69 +62,47 @@ export function CodeBlock({
   };
 
   const showRun = Boolean(block.runnable);
-  const canPickMode = /\bfn\s+main\s*\(/.test(block.source) && /(^|\n)\s*test\s+"/.test(block.source);
 
   return (
-    <div className={`codeblock-wrap${compact ? ' is-compact' : ''}`}>
-      <figure className="codeblock">
-        <figcaption className="codeblock-head">
-          <span className="anno codeblock-label">{label ?? block.label ?? block.lang}</span>
-          <span className="codeblock-actions">
-            {showRun && (
-              <>
-                {canPickMode && (
-                  <select
-                    className="codeblock-mode"
-                    aria-label="What to run"
-                    value={mode}
-                    onChange={(event) => setMode(Number(event.target.value) as BloodRunMode)}
-                    disabled={phase === 'running'}
-                  >
-                    <option value={0}>main + tests</option>
-                    <option value={1}>main only</option>
-                    <option value={2}>tests only</option>
-                  </select>
-                )}
-                <button
-                  type="button"
-                  className="codeblock-run"
-                  onClick={() => void run()}
-                  disabled={phase === 'running'}
-                >
-                  {phase === 'running' ? 'running…' : '▶ run'}
-                </button>
-                <button
-                  type="button"
-                  className="codeblock-copy"
-                  onClick={() => openInPlayground(block.source)}
-                >
-                  edit ↗
-                </button>
-              </>
-            )}
-            <button
-              type="button"
-              className="codeblock-copy"
-              onClick={() => void copy(block.source)}
-              aria-live="polite"
-            >
-              {copied ? 'copied ✓' : 'copy'}
-            </button>
-          </span>
-        </figcaption>
-        <pre tabIndex={0} aria-label={`${label ?? block.label ?? block.lang} code sample`}>
-          <code>{block.source}</code>
-        </pre>
-      </figure>
-      {block.runnable && phase === 'done' && result && (
-        <BloodOutput result={result} onEdit={() => openInPlayground(block.source)} />
-      )}
-      {block.runnable && phase === 'idle' && (
-        <p className="codeblock-run-hint">
-          Runs in a throwaway browser worker via the teaching interpreter. Compiler verification: Blood{' '}
-          {BOOK.bloodVersion}.
-        </p>
-      )}
+    <div className="codeblock">
+      <div className="code-head">
+        <span className="mono code-name">{block.label ?? block.lang}</span>
+        <div className="code-actions">
+          {showRun && (
+            <>
+              <button
+                type="button"
+                className="code-action is-run"
+                onClick={() => void run()}
+                disabled={phase === 'running'}
+                title="Runs in a throwaway browser worker with a teaching interpreter."
+              >
+                {phase === 'running' ? 'Running…' : 'Run'}
+              </button>
+              <button
+                type="button"
+                className="code-action"
+                onClick={() => openInPlayground(block.source)}
+                title="Open this code in the Playground"
+              >
+                Edit
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            className="code-action"
+            onClick={() => void copy(block.source)}
+            aria-live="polite"
+          >
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+      </div>
+      <pre tabIndex={0} aria-label={`${block.label ?? block.lang} code`}>
+        <code>{block.source}</code>
+      </pre>
+      {phase === 'done' && result && <BloodOutput result={result} />}
     </div>
   );
 }
