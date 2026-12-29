@@ -31,12 +31,10 @@ export interface CodeCompare {
 
 export interface Scene {
   title: string;
-  kicker?: string;
-  body: string[];
+  /** Short, human transcript. One idea; usually 15–50 words. */
+  transcript: string;
   code?: CodeBlock;
   compare?: CodeCompare;
-  keyPoints?: string[];
-  note?: string;
 }
 
 export interface Checkpoint {
@@ -51,21 +49,18 @@ export interface CommandHint {
   command: string;
 }
 
-/** Source lesson content. Compiled into a guided Chapter with sections by chapters.ts. */
+/** Source chapter content compiled into a guided Chapter with sections by chapters.ts. */
 export interface LessonSeed {
   id: string;
   order: number;
   level: LevelId;
   concept: string;
   title: string;
+  /** One-line cover description. */
   subtitle: string;
   minutes: number;
-  objectives: string[];
-  /** Key in the visual spec registry (src/visuals/specs.ts). */
-  diagram: string;
   scenes: Scene[];
   checkpoint: Checkpoint;
-  /** Optional key in the lab registry (src/labs/registry.tsx). */
   labId?: string;
   commands?: CommandHint[];
 }
@@ -141,7 +136,7 @@ export interface Section {
   code?: AnimatedCodeDef;
   /** Original Go/Blood comparison, when the scene had one. */
   compare?: CodeCompare;
-  /** Index of the scene this section came from (0..3), used by the optional concept map. */
+  /** Index of the scene this section came from (0..3). */
   sceneIndex?: number;
   labId?: string;
   checkpoint?: Checkpoint;
@@ -156,8 +151,6 @@ export interface Chapter {
   title: string;
   subtitle: string;
   minutes: number;
-  objectives: string[];
-  diagram: string;
   labId?: string;
   commands?: CommandHint[];
   checkpoint: Checkpoint;

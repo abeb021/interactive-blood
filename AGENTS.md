@@ -16,30 +16,30 @@
   git worktree remove .worktrees/<topic>
   ```
 - **Before pushing anything:** run `npm run typecheck` and `npm run test:e2e`. Run `npm run verify:blood` when you change any Blood example in `src/data/**` or `src/labs/translatorData.ts`. CI runs `web` + `blood` checks and the deploy workflow waits for both.
-- **Browser tests are durable repo files:** the Playwright suite lives in `tests/` and runs desktop + mobile projects through `playwright.config.ts`. Update selectors/assertions with UI changes; do not leave regression scripts in `/tmp`.
+- **Browser tests are durable repo files:** the Playwright suite lives in `tests/` and runs desktop (1440×1000) + mobile (390×844) through `playwright.config.ts`. Update selectors/assertions with UI changes; do not leave regression scripts in `/tmp`.
 - **Ownership boundaries:**
-  - `src/data/lessons-*.ts` — raw curriculum scenes (`LessonSeed`: body paragraphs, Go/Blood code, key points, notes, checkpoints, commands). Keep the full Go→Blood curriculum and Blood 0.0.25 accuracy.
-  - `src/data/chapters.ts` — builds the 16 `Chapter`s and 87 sections (4 content sections + optional embedded lab + checkpoint per chapter), transcript composition, lab/checkpoint sections and the hand-picked `MORPHS` table.
-  - `src/data/animate.ts` — turns a source block into a word-triggered `AnimatedCodeDef` (declaration line groups, reveal/focus/annotations, morph slots); validates that final slots reconstruct the exact runnable source.
-  - `src/lib/timeline.ts` — deterministic transcript parser and pseudo-timing clock (character-count word durations, trigger-to-time resolution). No audio, TTS or fake voiceover.
-  - `src/components/` — shell and chapter player: `ChapterPlayer`, `Transcript`, `AnimatedCode`, `CheckpointPanel`, `Home`, `Topbar`, `ContentsSheet`, `Playground`, `Labs`, `CodeBlock`, `CodeText`, `WaveField`.
-  - `src/hooks/` — hash routing, localStorage progress (`completed`, `quiz`, `positions`, `seen`, `lastPosition`), accent, reduced motion.
-  - `src/visuals/` — optional 2D concept map only (collapsible under the animated code; never the primary stage). No 3D/WebGL.
+  - `src/data/lessons-*.ts` — concise chapter scenes (`LessonSeed`): short `transcript` (35–52 words), exact Blood/Go/shell code or comparison, checkpoint, commands, lab id. Keep the full Go→Blood curriculum and Blood 0.0.25 accuracy.
+  - `src/data/chapters.ts` — compiles the 16 chapters / 87 sections (4 content + optional embedded lab + checkpoint per chapter), transcript selection, short lab/checkpoint one-liners and the hand-picked `MORPHS` table.
+  - `src/data/animate.ts` — turns source into a word-triggered `AnimatedCodeDef`: declaration chunks capped at 4 flow steps total, focus, annotations, slot morphs; validates final slots reconstruct exact runnable source.
+  - `src/lib/timeline.ts` — deterministic transcript parser and pseudo-timing clock (character-count word durations, trigger-to-time resolution). **No audio, TTS, speech synthesis or fake voiceover.**
+  - `src/components/` — minimal shell and player: `ChapterPlayer` (split view, clock, keyboard, outline/keys popovers, transport, embedded stage), `Transcript`, `AnimatedCode` (absolute-line transform transitions, focus dim, annotations/cursor, slot morph), `CheckpointPanel`, `Celebration`, `SectionDots`, `Home` (narrow cover), `DotGrid`, `HeroBadge`, `ChapterProgressRing`, `Topbar`/`SiteFooter`, `Playground`, `Labs`, `CodeText`, `RichText`, `BloodOutput`, `icons`.
+  - `src/hooks/` — `useProgress` (`completed`, `quiz`, `positions`, `seen`, `lastPosition` in localStorage), `useReducedMotion`, `useHashRoute` (accepts `/lesson/:id` and `/chapter/:id`).
   - `src/labs/` — six interactive labs, standalone pages and embedded usage; keep `labs.css` responsive inside the right pane.
-  - `tests/**` — browser regression suite (`book`, `lesson`, `player`, `labs`, `playground`, `mobile` specs).
-  - `.github/workflows/**` — CI + Pages.
-  - `public/blood-runtime/**` — vendored interpreter; do not edit without checking its licence and tests.
-- **Lesson model rules (Effect Institute-style, no voiceover):**
-  - Split-screen chapter page: continuous scrollable prose/narration on the left; synchronized animated code + step-driven demo/embedded lab on the right.
-  - Every content section needs a transcript and a code animation. Steps fire on transcript words, reveal/focus lines, dim unrelated lines, annotate tokens and optionally morph slots. Keep trigger words present in the transcript (auto-generator falls back only when needed).
-  - Every chapter ends with an embedded interactive checkpoint and keeps commands visible. Chapters with a `labId` embed that lab in their flow as well as linking to `#/labs/<id>`.
-  - Keep Go comparisons (collapsible reference under animated Blood code), key points, notes, checkpoint explanations and all six labs functional.
-  - Play/pause, previous/next section, animation step forward/back, restart, first/last, go home, scrubber, word-click seek and outline navigation must keep working. Keyboard: Space play/pause, j/k or arrows prev/next section, Alt+arrows step, r restart, gg/G first/last, gh home.
-  - Respect `prefers-reduced-motion`: no autoplay timer, Play disabled, instant transitions; manual stepping still works.
-  - Progress and Continue come from `localStorage`; cover lists chapters with section progress, bars and Continue; reset progress works.
-  - Verify: `npm run verify:blood` must find **41 standalone examples / 51 tests** from `CHAPTERS` section code animations + 10 Playground presets + 17 `VERIFIED_EXAMPLES`, all passing against Blood 0.0.25. Runnable section count in the browser suite is 22.
-- **Visual and UI rules:** follow the global `deslop-ui` skill at `~/.agents/skills/deslop-ui` (installed from `gwevans/skills`): plain sentence-case UI, no eyebrow labels, no zero-padded numbering, no separator strings, no decorative badges or left-border accents, hairline dividers instead of nested cards, one filled primary action per view, filters kept in the URL.
-  - Terminal-like dark UI with high text/code contrast. Code stays readable: 14.5px desktop / 13.5px mobile (`animated-code-pre` and `.codeblock pre`), Go comparison stacked/collapsible under animated Blood, never squeezed side by side.
-  - Colour and waves: default accent `#dc1f3a` (Tanjun Shell Blood preset; hover `#f4475f`). Keep the home hero `WaveField` canvas behind content with its radial shade and reduced-motion static frame. No Effect branding or testimonials on the site.
-  - Code highlighting: all code renders through `src/lib/highlight.ts` with the blood-lang.org palette (`tk-k` `#dc1f3a`, `tk-t` `#a8a195`, `tk-f`/`tk-a` `#fff`, `tk-s`/`tk-n` `#d1bc8c`, `tk-p`/`tk-c` `#686868`, comments italic). Do not hardcode per-component syntax colours.
+  - `src/styles.css` — black `#000`, ink `#f1efe8`, hairline `#222`, one font (`Commit Mono`, local), cover/chapter/shared controls; no old WaveField/hero/filters/ContentsSheet/accent chrome.
+  - `tests/**` — `book`, `lesson`, `player`, `labs`, `playground`, `mobile` specs (27 tests).
+  - `.github/workflows/**`, `scripts/verify-blood.mjs`, `public/blood-runtime/**` (vendored interpreter; don't edit without checking licence/tests).
+- **Minimal UI rules (Effect Institute manner):**
+  - Near-black `#000` ground, warm off-white `#f1efe8` text, hairline `#222` borders, no cards/shadows/rounded panels/gradients, no uppercase eyebrow labels, no numbered pills, no marketing paragraphs/KPI rows/accent swatches/Contents sheet.
+  - Narrow centered cover column: tiny top bar (Blood + Chapters/Labs/Playground/GitHub), ambient dot grid + rotating badge, one-line intro, chapter rows grouped by level with subtle progress ring/count, Continue/Get started, reset progress link, footer sources.
+  - Chapter page: near-fullscreen black split (prose left, code/demo right), 48px top bars, minimal outline/keys popovers, slim 48px bottom transport with icon buttons + scrubber, lots of negative space.
+  - One restrained accent `#dc1f3a` for syntax keywords, active/current state and reading glow. Syntax palette is blood-lang.org: `tk-k` `#dc1f3a`, `tk-t` `#a8a195`, `tk-f`/`tk-a` `#fff`, `tk-s`/`tk-n` `#d1bc8c`, `tk-p`/`tk-c` `#686868`, comments italic. Never hardcode per-component syntax colours.
+  - One mono typography system: Commit Mono (local `src/assets/fonts/commitmono-variable.woff2`, MIT licence file beside it). Don't reintroduce Inter/OpenMono.
+  - No audio files, speech synthesis or fake voiceover. Cover motion = CSS/canvas pulsing dot grid/rings; chapter motion = word spring/fade, line transform/fade transitions, panel fades, completion ring/confetti. Respect `prefers-reduced-motion`: autoplay off (`Play` disabled), instant transitions, no confetti, manual stepping intact.
+- **Teaching/content rules:**
+  - One idea per section, conversational and punchy, 1–3 short sentences; usually 15–50 words, hard cap ~70. Current content transcripts are 35–52 words (average 43.2), labs 22–25, checkpoints 19. No bullet walls, dense reference paragraphs, "Under the hood" monologues or roadmap text in prose.
+  - Keep 16 chapters / 3 levels / 4 content sections each, checkpoints, embedded labs (all 6 labs; 7 lab embeds), Go comparisons behind the compact `Go` toggle, and commands in the compact Commands details.
+  - Keep animations to **1–4 clear steps per section** (currently 2–4). Triggers should be words that exist in the transcript; morph triggers are in `MORPHS`.
+  - Keep 22 runnable section examples, 10 Playground presets and 17 verified compile-only examples so `verify:blood` remains **41 standalone examples / 51 tests** against Blood 0.0.25.
+- **Keyboard mapping (keep from main):** Space play/pause; `←`/`→` animation step (also Alt+arrows); `↑`/`↓` or `j`/`k` previous/next block; `r` restart; `gg`/`G` first/last; `gh` cover; Escape closes outline/keys. Word clicks seek; scrubber seeks; outline jumps. Ignore shortcuts while typing in inputs, Playground, lab fields or quiz inputs.
+- **Progress/Continue:** cover progress ring/count comes from visited sections; Continue resumes `lastPosition` (`#/lesson/id?section=…&t=…`); checkpoint completion marks chapter complete; reset clears localStorage state. `ChapterPlayer` must remount when route search changes (App keys it by `chapter.id:route.search`).
 - Do not commit `node_modules/`, `dist/`, `.worktrees/`, or local caches.

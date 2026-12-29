@@ -12,7 +12,7 @@ const MORPHS: Record<string, MorphSpec[]> = {
     {
       find: 'needs { std.sys.Stdio } fails { std.sys.IoError }',
       initial: 'needs { std.sys.Stdio }',
-      at: 'Printing',
+      at: 'fails',
       label: 'Add the failure row',
     },
   ],
@@ -110,22 +110,12 @@ function uniqueId(base: string, used: Set<string>): string {
   return id;
 }
 
-function transcriptFor(scene: LessonSeed['scenes'][number]): string {
-  const parts: string[] = [...scene.body];
-  if (scene.keyPoints?.length) {
-    parts.push(scene.keyPoints.map((point) => `- ${point}`).join('\n'));
-  }
-  if (scene.compare?.note) parts.push(scene.compare.note);
-  if (scene.note) parts.push(scene.note);
-  return parts.join('\n\n');
-}
-
 function buildSections(seed: LessonSeed): Section[] {
   const used = new Set<string>();
   const sections: Section[] = [];
 
   seed.scenes.forEach((scene, sceneIndex) => {
-    const transcript = transcriptFor(scene);
+    const transcript = scene.transcript;
     const morphs = MORPHS[`${seed.id}:${sceneIndex}`];
     let code: Section['code'];
     if (scene.compare) {
@@ -167,7 +157,7 @@ function buildSections(seed: LessonSeed): Section[] {
       title: lab.title,
       kind: 'lab',
       labId: lab.id,
-      transcript: `Time to try the rules yourself in the **${lab.title}**. The lab is embedded on the right; you can also open it as a full page from the link above it.\n\n${lab.blurb}\n\n- Change the inputs and watch the verdict or output update\n- Use the lab controls with the mouse or keyboard\n- Every lab is linked to this chapter and to the Labs index`,
+      transcript: `${lab.blurb} Try it on the right; the full page is one click away.`,
     });
   }
 
@@ -175,7 +165,7 @@ function buildSections(seed: LessonSeed): Section[] {
     id: uniqueId('checkpoint', used),
     title: 'Checkpoint',
     kind: 'checkpoint',
-    transcript: `This chapter ends with one **checkpoint**. Answer it on the right to mark the chapter complete; your choice is saved in this browser.\n\n${seed.checkpoint.question}\n\n- Pick one option, then check your answer\n- A wrong answer explains what to reread without telling you the answer\n- A correct answer unlocks the explanation and marks the chapter complete`,
+    transcript: 'One last check. Pick an answer on the right to finish the chapter. Your progress stays in this browser.',
     checkpoint: seed.checkpoint,
     ...(seed.commands?.length ? { commands: seed.commands } : {}),
   });
@@ -197,8 +187,6 @@ export const CHAPTERS: Chapter[] = SEEDS.map((seed) => ({
   title: seed.title,
   subtitle: seed.subtitle,
   minutes: seed.minutes,
-  objectives: seed.objectives,
-  diagram: seed.diagram,
   ...(seed.labId ? { labId: seed.labId } : {}),
   ...(seed.commands?.length ? { commands: seed.commands } : {}),
   checkpoint: seed.checkpoint,

@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Chapter, LabEntry, Level, Section } from '../data/types';
+import type { Chapter, LabEntry, Section } from '../data/types';
 import type { ProgressState } from '../hooks/useProgress';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { detectBloodMode, runBlood } from '../lib/bloodRuntime';
+import type { BloodRunResult } from '../lib/bloodRuntime';
+import { openInPlayground } from '../lib/playground';
 import {
   activeStepAt,
   buildTimeline,
@@ -11,11 +14,25 @@ import {
 } from '../lib/timeline';
 import type { Timeline } from '../lib/timeline';
 import { AnimatedCode } from './AnimatedCode';
+import { BloodOutput } from './BloodOutput';
+import { Celebration } from './Celebration';
 import { CheckpointPanel } from './CheckpointPanel';
-import { CodeBlock } from './CodeBlock';
+import { useCopy } from './CodeBlock';
+import { CodeText } from './CodeText';
 import { RichText } from './RichText';
+import { SectionDots } from './SectionDots';
 import { TranscriptSection } from './Transcript';
-import { Diagram2D } from '../visuals/Diagram2D';
+import {
+  IconArrowDown,
+  IconArrowUp,
+  IconChevronLeft,
+  IconChevronRight,
+  IconHome,
+  IconKeyboard,
+  IconPause,
+  IconPlay,
+  IconRestart,
+} from './icons';
 
 function resolveInitialPosition(
   chapter: Chapter,
@@ -37,7 +54,6 @@ function resolveInitialPosition(
     time = stored.time;
   }
   const duration = timelines[index]?.duration ?? 0;
-  // A finished checkpoint or lab has no clock left to resume; start its reading timeline again.
   if (time >= duration - 0.1) time = 0;
   return { index, time: Math.max(0, time) };
 }
@@ -45,16 +61,13 @@ function resolveInitialPosition(
 function isInteractiveTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.closest('input, textarea, select, [contenteditable="true"]')) return true;
-  if (target.closest('.lab, .playground, .quiz, .embedded-lab, .code-actions, #contents-sheet')) return true;
-  if (target.closest('a')) return true;
-  if (target.closest('.topbar')) return true;
+  if (target.closest('.lab, .playground, .quiz, .embedded-lab, a')) return true;
   return false;
 }
 
 export function ChapterPlayer({
   chapter,
   chapters,
-  levels,
   labs,
   progress,
   initialSearch = '',
@@ -65,7 +78,6 @@ export function ChapterPlayer({
 }: {
   chapter: Chapter;
   chapters: Chapter[];
-  levels: Level[];
   labs: Record<string, LabEntry>;
   progress: ProgressState;
   initialSearch?: string;
@@ -88,14 +100,22 @@ export function ChapterPlayer({
   const [time, setTime] = useState(initial.time);
   const [playing, setPlaying] = useState(false);
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const [keysOpen, setKeysOpen] = useState(false);
+  const [showGo, setShowGo] = useState(false);
+  const [flash, setFlash] = useState<{ id: string; key: number } | null>(null);
+  const [confettiKey, setConfettiKey] = useState<number | null>(null);
+  const [runPhase, setRunPhase] = useState<'idle' | 'running' | 'done'>('idle');
+  const [runResult, setRunResult] = useState<BloodRunResult | null>(null);
   const reducedMotion = useReducedMotion();
+  const { copied, copy } = useCopy();
 
   const activeIndexRef = useRef(activeIndex);
   const timeRef = useRef(time);
   const playingRef = useRef(playing);
   const sectionRefs = useRef(new Map<string, HTMLElement>());
-  const proseRef = useRef<HTMLElement>(null);
+  const proseScrollRef = useRef<HTMLDivElement>(null);
   const lastScrolledIndex = useRef(initial.index > 0 ? -1 : initial.index);
+  const completedSectionsRef = useRef(new Set<string>());
   activeIndexRef.current = activeIndex;
   playingRef.current = playing;
 
@@ -105,7 +125,6 @@ export function ChapterPlayer({
   const stepTimes = timeline?.stepTimes ?? [];
   const activeStep = activeStepAt(time, stepTimes);
   const flowLength = activeSection?.code?.flow.length ?? 0;
-  const level = levels.find((item) => item.id === chapter.level);
   const chapterIndex = chapters.findIndex((item) => item.id === chapter.id);
   const previousChapter = chapterIndex > 0 ? chapters[chapterIndex - 1] : null;
   const nextChapter =
@@ -143,12 +162,12 @@ export function ChapterPlayer({
       setActiveIndex(nextIndex);
       setTime(nextTime);
       setOutlineOpen(false);
+      setKeysOpen(false);
       onSetPosition(chapter.id, chapter.sections[nextIndex].id, nextTime);
     },
     [chapter, timelines, onSetPosition],
   );
 
-  // Announce the active section, remember placement and mirror it into the hash for reloads.
   useEffect(() => {
     const section = sections[activeIndex];
     if (!section) return;
@@ -161,24 +180,23 @@ export function ChapterPlayer({
   }, [activeIndex, chapter.id, sections, onSeen, onSetPosition]);
 
   useEffect(() => {
+    setShowGo(false);
+    setRunPhase('idle');
+    setRunResult(null);
+  }, [activeSection?.id]);
+
+  useEffect(() => {
     if (lastScrolledIndex.current === activeIndex) return;
     lastScrolledIndex.current = activeIndex;
     const section = sections[activeIndex];
-    const container = proseRef.current;
+    const container = proseScrollRef.current;
     const element = section ? sectionRefs.current.get(section.id) : undefined;
     if (!container || !element) return;
     const top =
-      container.scrollTop +
-      element.getBoundingClientRect().top -
-      container.getBoundingClientRect().top -
-      8;
-    container.scrollTo({
-      top: Math.max(0, top),
-      behavior: reducedMotion ? 'auto' : 'smooth',
-    });
+      container.scrollTop + element.getBoundingClientRect().top - container.getBoundingClientRect().top - 8;
+    container.scrollTo({ top: Math.max(0, top), behavior: reducedMotion ? 'auto' : 'smooth' });
   }, [activeIndex, sections, reducedMotion]);
 
-  // Frame timer: deterministic reading clock, no audio and no speech synthesis.
   useEffect(() => {
     if (!playing || reducedMotion) return;
     let raf = 0;
@@ -198,9 +216,8 @@ export function ChapterPlayer({
     return () => window.cancelAnimationFrame(raf);
   }, [playing, reducedMotion, timelines]);
 
-  // Finish the section: keep playing into the next one, or stop at the end of the chapter.
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || reducedMotion) return;
     const duration = timelines[activeIndex]?.duration ?? 0;
     if (time < duration - 0.001) return;
     if (activeIndex < sections.length - 1) {
@@ -210,9 +227,28 @@ export function ChapterPlayer({
       setPlaying(false);
       commitPosition();
     }
-  }, [time, playing, activeIndex, timelines, sections.length, jumpToSection, commitPosition]);
+  }, [time, playing, reducedMotion, activeIndex, timelines, sections.length, jumpToSection, commitPosition]);
 
-  // Persist position on tab close / hide / unmount.
+  // Section completion: small ring at the section dot, plus a checkpoint confetti burst.
+  useEffect(() => {
+    if (reducedMotion) return;
+    const duration = timeline?.duration ?? 0;
+    const section = sections[activeIndex];
+    if (!section || duration <= 0 || time < duration - 0.03) return;
+    if (completedSectionsRef.current.has(section.id)) return;
+    completedSectionsRef.current.add(section.id);
+    setFlash((previous) => ({
+      id: section.id,
+      key: (previous?.key ?? 0) + 1,
+    }));
+  }, [time, activeIndex, sections, timeline, reducedMotion]);
+
+  useEffect(() => {
+    if (confettiKey === null) return;
+    const timeout = window.setTimeout(() => setConfettiKey(null), 1750);
+    return () => window.clearTimeout(timeout);
+  }, [confettiKey]);
+
   const persistRef = useRef(commitPosition);
   persistRef.current = commitPosition;
   useEffect(() => {
@@ -290,13 +326,16 @@ export function ChapterPlayer({
     const onKeyDown = (event: KeyboardEvent) => {
       if (document.body.classList.contains('sheet-open')) return;
       if (event.ctrlKey || event.metaKey) return;
-      if (isInteractiveTarget(event.target)) return;
-
       const key = event.key;
-      if (key === 'Escape' && outlineOpen) {
-        setOutlineOpen(false);
+      if (key === 'Escape') {
+        if (outlineOpen || keysOpen) {
+          event.preventDefault();
+          setOutlineOpen(false);
+          setKeysOpen(false);
+        }
         return;
       }
+      if (isInteractiveTarget(event.target)) return;
       if (event.altKey) {
         if (key === 'ArrowRight' || key === 'ArrowDown') {
           event.preventDefault();
@@ -385,6 +424,7 @@ export function ChapterPlayer({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     outlineOpen,
+    keysOpen,
     stepForward,
     stepBack,
     togglePlay,
@@ -403,320 +443,365 @@ export function ChapterPlayer({
     }
   };
 
+  const runCode = async () => {
+    const code = activeSection.code;
+    if (!code?.runnable || code.lang !== 'blood' || runPhase === 'running') return;
+    setRunPhase('running');
+    setRunResult(null);
+    const result = await runBlood(code.source, detectBloodMode(code.source));
+    setRunResult(result);
+    setRunPhase('done');
+  };
+
+  const handleCheckpointComplete = (id: string) => {
+    onComplete(id);
+    if (!reducedMotion) setConfettiKey((previous) => (previous ?? 0) + 1);
+  };
+
   const canStepBack = stepTimes.length > 0 && time > 0.05;
-  const canStepForward = stepTimes.length > 0 && (nextStepTime(time, stepTimes) !== null || time < timeline.duration - 0.05);
+  const canStepForward =
+    stepTimes.length > 0 && (nextStepTime(time, stepTimes) !== null || time < timeline.duration - 0.05);
   const canGoPrevious = activeIndex > 0;
   const canGoNext = activeIndex < sections.length - 1;
-  const displayStep = Math.min(activeStep + 1, flowLength + 1);
+  const isContent = activeSection.kind === 'content';
+  const code = activeSection.code;
+  const compare = activeSection.compare;
+  const showingGo = Boolean(compare && showGo);
+  const topbarLabel = showingGo
+    ? compare?.go.label ?? 'main.go'
+    : activeSection.kind === 'checkpoint'
+      ? 'checkpoint'
+      : activeSection.kind === 'lab'
+        ? 'lab'
+        : code?.label ?? '';
 
   return (
-    <div className="chapter-page">
-      <header className="chapter-head">
-        <div className="chapter-head-main">
-          <a className="chapter-back" href="#/" aria-label="Go home">
-            All chapters
-          </a>
-          <h1>{chapter.title}</h1>
-          <p className="chapter-meta">
-            Chapter {chapter.order} of {chapters.length}. {chapter.minutes} minutes.
-            {level ? ` ${level.name}.` : ''} {seenCount} of {sections.length} sections visited.
-            {completed ? ' Completed.' : ''}
-          </p>
-        </div>
-        <div className="chapter-head-actions">
+    <div
+      className="chapter-page"
+      data-step={activeStep}
+      data-flow={flowLength}
+      data-section-kind={activeSection.kind}
+    >
+      {outlineOpen && (
+        <>
           <button
             type="button"
-            className="btn btn-quiet chapter-outline-toggle"
-            aria-expanded={outlineOpen}
-            aria-controls="chapter-outline"
-            onClick={() => setOutlineOpen((open) => !open)}
-          >
-            {outlineOpen ? 'Close outline' : 'Outline'}
-          </button>
-        </div>
-      </header>
+            className="popover-backdrop"
+            aria-label="Close outline"
+            onClick={() => setOutlineOpen(false)}
+          />
+          <nav className="chapter-outline" id="chapter-outline" aria-label="Chapter outline">
+            <div className="outline-head">
+              <span>Outline</span>
+              <span className="outline-count">
+                {activeIndex + 1} / {sections.length}
+              </span>
+            </div>
+            <ol className="outline-list">
+              {sections.map((section, index) => {
+                const seen = Boolean(progress.seen[chapter.id]?.[section.id]);
+                return (
+                  <li key={section.id}>
+                    <button
+                      type="button"
+                      className={`outline-row${index === activeIndex ? ' is-current' : ''}${
+                        seen ? ' is-seen' : ''
+                      }`}
+                      aria-current={index === activeIndex ? 'step' : undefined}
+                      onClick={() => jumpToSection(index, 0)}
+                    >
+                      <span className="outline-dot" aria-hidden="true" />
+                      <span className="outline-title">{section.title}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        </>
+      )}
 
-      {outlineOpen && (
-        <nav className="chapter-outline" id="chapter-outline" aria-label="Chapter outline">
-          <div className="outline-head">
-            <h2>Outline</h2>
-            <span className="outline-count">
-              {activeIndex + 1} of {sections.length}
-            </span>
-          </div>
-          <ol className="outline-list">
-            {sections.map((section, index) => {
-              const seen = Boolean(progress.seen[chapter.id]?.[section.id]);
-              return (
-                <li key={section.id}>
-                  <button
-                    type="button"
-                    className={`outline-row${index === activeIndex ? ' is-current' : ''}${
-                      seen ? ' is-seen' : ''
-                    }`}
-                    aria-current={index === activeIndex ? 'step' : undefined}
-                    onClick={() => jumpToSection(index, 0)}
-                  >
-                    <span className="outline-number">{index + 1}</span>
-                    <span className="outline-title">{section.title}</span>
-                    <span className="outline-state">
-                      {index === activeIndex ? 'Now' : seen ? 'Visited' : ''}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-          <div className="outline-keys">
-            <h3>Keyboard</h3>
-            <dl>
+      {keysOpen && (
+        <>
+          <button
+            type="button"
+            className="popover-backdrop"
+            aria-label="Close keyboard shortcuts"
+            onClick={() => setKeysOpen(false)}
+          />
+          <aside className="keys-panel" role="dialog" aria-label="Keyboard shortcuts">
+            <div className="outline-head">
+              <span>Keys</span>
+              <span className="outline-count">{reducedMotion ? 'reduced motion' : 'shortcuts'}</span>
+            </div>
+            <dl className="keys-list">
               <div>
                 <dt>Space</dt>
                 <dd>Play or pause</dd>
               </div>
               <div>
-                <dt>↑ / ↓ or j / k</dt>
+                <dt>← / →</dt>
+                <dd>Animation step back or forward</dd>
+              </div>
+              <div>
+                <dt>↑ / ↓</dt>
+                <dd>Previous or next block</dd>
+              </div>
+              <div>
+                <dt>j / k</dt>
                 <dd>Next or previous block</dd>
               </div>
               <div>
-                <dt>← / →</dt>
-                <dd>Next or previous animation step</dd>
-              </div>
-              <div>
                 <dt>r</dt>
-                <dd>Restart section</dd>
+                <dd>Restart block</dd>
               </div>
               <div>
                 <dt>gg / G</dt>
-                <dd>First or last section</dd>
+                <dd>First or last block</dd>
               </div>
               <div>
                 <dt>gh</dt>
-                <dd>Go home</dd>
+                <dd>Cover</dd>
               </div>
             </dl>
-          </div>
-        </nav>
+            {reducedMotion && (
+              <p className="keys-note">Autoplay is off with reduced motion. Step manually.</p>
+            )}
+          </aside>
+        </>
       )}
 
-      <div className="chapter-layout">
-        <section ref={proseRef} className="chapter-prose" aria-label="Lesson transcript">
-          <div className="chapter-intro">
-            <p className="chapter-subtitle">
-              <RichText text={chapter.subtitle} />
-            </p>
-            {chapter.objectives.length > 0 && (
-              <ul className="objectives" aria-label="What you will learn">
-                {chapter.objectives.map((objective, index) => (
-                  <li key={index}>
-                    <RichText text={objective} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {sections.map((section, index) => (
-            <TranscriptSection
-              key={section.id}
-              ref={(element) => {
-                if (element) sectionRefs.current.set(section.id, element);
-                else sectionRefs.current.delete(section.id);
+      <div className="chapter-split">
+        <section className="chapter-pane chapter-pane-left" aria-label="Lesson transcript">
+          <div className="pane-bar">
+            <a className="bar-icon" href="#/" aria-label="Go home" title="gh">
+              <IconHome size={15} />
+            </a>
+            <button
+              type="button"
+              className="bar-title"
+              aria-label={`Outline: ${chapter.title}`}
+              aria-expanded={outlineOpen}
+              aria-controls="chapter-outline"
+              onClick={() => {
+                setOutlineOpen((open) => !open);
+                setKeysOpen(false);
               }}
-              section={section}
-              sectionIndex={index}
-              blocks={timelines[index]?.blocks ?? []}
-              active={index === activeIndex}
-              time={index === activeIndex ? time : 0}
-              onWordClick={(wordTime) => handleWordClick(index, wordTime)}
-              onActivate={() => {
-                if (index !== activeIndexRef.current) jumpToSection(index, 0);
-              }}
+            >
+              {chapter.title}
+            </button>
+            <div className="bar-spacer" />
+            <SectionDots
+              sections={sections}
+              activeIndex={activeIndex}
+              seen={progress.seen[chapter.id]}
+              flash={flash}
             />
-          ))}
-
-          <nav className="lesson-nav" aria-label="Chapter navigation">
-            <div className="lesson-nav-inner">
-              {previousChapter ? (
-                <a className="lesson-nav-link" href={`#/lesson/${previousChapter.id}`}>
-                  <span className="nav-label">Previous chapter</span>
-                  <span>{previousChapter.title}</span>
-                </a>
-              ) : (
-                <a className="lesson-nav-link" href="#/">
-                  <span className="nav-label">Back</span>
-                  <span>All chapters</span>
-                </a>
-              )}
-              {nextChapter ? (
-                <a className="lesson-nav-link lesson-nav-next" href={`#/lesson/${nextChapter.id}`}>
-                  <span className="nav-label">Next chapter</span>
-                  <span>{nextChapter.title}</span>
-                </a>
-              ) : (
-                <a className="lesson-nav-link lesson-nav-next" href="#/labs">
-                  <span className="nav-label">Next</span>
-                  <span>Labs</span>
-                </a>
-              )}
+            <button
+              type="button"
+              className={`bar-icon${keysOpen ? ' is-active' : ''}`}
+              aria-label="Keyboard shortcuts"
+              aria-expanded={keysOpen}
+              title="Keys"
+              onClick={() => {
+                setKeysOpen((open) => !open);
+                setOutlineOpen(false);
+              }}
+            >
+              <IconKeyboard size={15} />
+            </button>
+          </div>
+          <div className="chapter-prose-scroll" ref={proseScrollRef}>
+            <div className="chapter-prose">
+              {sections.map((section, index) => (
+                <TranscriptSection
+                  key={section.id}
+                  ref={(element) => {
+                    if (element) sectionRefs.current.set(section.id, element);
+                    else sectionRefs.current.delete(section.id);
+                  }}
+                  section={section}
+                  sectionIndex={index}
+                  blocks={timelines[index]?.blocks ?? []}
+                  active={index === activeIndex}
+                  time={index === activeIndex ? time : 0}
+                  onWordClick={(wordTime) => handleWordClick(index, wordTime)}
+                  onActivate={() => {
+                    if (index !== activeIndexRef.current) jumpToSection(index, 0);
+                  }}
+                />
+              ))}
+              <nav className="chapter-nav" aria-label="Chapter navigation">
+                {previousChapter ? (
+                  <a className="chapter-nav-link" href={`#/lesson/${previousChapter.id}`}>
+                    <span className="chapter-nav-label">Previous</span>
+                    <span>{previousChapter.title}</span>
+                  </a>
+                ) : (
+                  <a className="chapter-nav-link" href="#/">
+                    <span className="chapter-nav-label">Back</span>
+                    <span>Chapters</span>
+                  </a>
+                )}
+                {nextChapter ? (
+                  <a className="chapter-nav-link chapter-nav-next" href={`#/lesson/${nextChapter.id}`}>
+                    <span className="chapter-nav-label">Next</span>
+                    <span>{nextChapter.title}</span>
+                  </a>
+                ) : (
+                  <a className="chapter-nav-link chapter-nav-next" href="#/labs">
+                    <span className="chapter-nav-label">Next</span>
+                    <span>Labs</span>
+                  </a>
+                )}
+              </nav>
             </div>
-          </nav>
+          </div>
         </section>
 
-        <aside className="chapter-stage" aria-label="Synchronized code and demo">
-          <div className="stage-panel" key={activeSection.id}>
-            <header className="stage-head">
-              <div>
-                <h2>{activeSection.title}</h2>
-                <p className="stage-meta">
-                  Section {activeIndex + 1} of {sections.length}
-                  {activeSection.kind === 'content' && flowLength > 0
-                    ? `. Step ${displayStep} of ${flowLength + 1}.`
-                    : '.'}
-                </p>
+        <aside className="chapter-pane chapter-pane-right" aria-label="Synchronized code and demo">
+          <div className="pane-bar">
+            <span className="bar-file">{topbarLabel}</span>
+            <div className="bar-spacer" />
+            {isContent && code && (
+              <div className="bar-actions">
+                {code.runnable && code.lang === 'blood' && (
+                  <>
+                    <button
+                      type="button"
+                      className="bar-action is-run"
+                      onClick={() => void runCode()}
+                      disabled={runPhase === 'running'}
+                      title="Run the full example in a throwaway browser worker"
+                    >
+                      {runPhase === 'running' ? 'Running…' : 'Run'}
+                    </button>
+                    <button
+                      type="button"
+                      className="bar-action"
+                      onClick={() => openInPlayground(code.source)}
+                      title="Open the full example in the Playground"
+                    >
+                      Edit
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  className="bar-action"
+                  onClick={() => void copy(code.source)}
+                  aria-live="polite"
+                >
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
+                {compare && (
+                  <button
+                    type="button"
+                    className={`bar-action${showGo ? ' is-active' : ''}`}
+                    aria-pressed={showGo}
+                    onClick={() => setShowGo((value) => !value)}
+                  >
+                    {showGo ? 'Blood' : 'Go'}
+                  </button>
+                )}
               </div>
-            </header>
-
-            {activeSection.kind === 'content' && (
-              <>
-                {activeSection.code && (
-                  <AnimatedCode
-                    key={activeSection.id}
-                    code={activeSection.code}
-                    step={activeStep}
-                  />
-                )}
-                {activeSection.compare && (
-                  <details className="go-compare">
-                    <summary>
-                      Go comparison · {activeSection.compare.go.label ?? 'main.go'}
-                    </summary>
-                    <CodeBlock block={activeSection.compare.go} />
-                    {activeSection.compare.note && (
-                      <p className="compare-note">
-                        <RichText text={activeSection.compare.note} />
-                      </p>
-                    )}
-                  </details>
-                )}
-                {chapter.diagram && (
-                  <details className="concept-map">
-                    <summary>Concept map</summary>
-                    <Diagram2D
-                      diagram={chapter.diagram}
-                      step={activeSection.sceneIndex ?? 0}
-                    />
-                  </details>
-                )}
-              </>
             )}
-
-            {activeSection.kind === 'checkpoint' && (
-              <CheckpointPanel
-                chapter={chapter}
-                completed={completed}
-                recordedChoice={recordedChoice}
-                onComplete={onComplete}
-                onQuiz={onQuiz}
-              />
-            )}
-
-            {activeSection.kind === 'lab' && lab && LabComponent && (
-              <div className="embedded-lab">
-                <div className="embedded-lab-head">
-                  <span>{lab.title}</span>
-                  <a href={`#/labs/${lab.id}`}>Open full lab</a>
+          </div>
+          <div className="chapter-stage-scroll">
+            <div
+              className={`stage-panel${activeSection.kind === 'lab' ? ' is-lab' : ''}${
+                isContent ? ' is-code' : ''
+              }`}
+              key={activeSection.id}
+            >
+              {isContent && code && !showingGo && <AnimatedCode code={code} step={activeStep} />}
+              {isContent && showingGo && compare && (
+                <div className="compare-panel">
+                  <pre className="compare-code" tabIndex={0} aria-label="Go comparison code">
+                    <code>
+                      <CodeText code={compare.go.source} lang={compare.go.lang} />
+                    </code>
+                  </pre>
+                  {compare.note && (
+                    <p className="compare-note">
+                      <RichText text={compare.note} />
+                    </p>
+                  )}
                 </div>
-                <LabComponent />
-              </div>
-            )}
+              )}
+              {isContent && activeSection.compare?.note && !showingGo && (
+                <p className="compare-note compare-note--blood">
+                  <RichText text={activeSection.compare.note} />
+                </p>
+              )}
+              {runResult && !showingGo && (
+                <div className="code-output">
+                  <BloodOutput result={runResult} />
+                </div>
+              )}
+              {activeSection.kind === 'checkpoint' && (
+                <CheckpointPanel
+                  chapter={chapter}
+                  completed={completed}
+                  recordedChoice={recordedChoice}
+                  onComplete={handleCheckpointComplete}
+                  onQuiz={onQuiz}
+                />
+              )}
+              {activeSection.kind === 'lab' && lab && LabComponent && (
+                <div className="embedded-lab">
+                  <div className="embedded-lab-head">
+                    <span>{lab.title}</span>
+                    <a href={`#/labs/${lab.id}`}>Open full lab</a>
+                  </div>
+                  <LabComponent />
+                </div>
+              )}
+            </div>
           </div>
         </aside>
       </div>
 
       <div className="chapter-transport" role="group" aria-label="Playback controls">
-        <div className="transport-buttons">
-          <a className="transport-btn" href="#/" aria-label="Go home" title="gh">
-            Home
-          </a>
+        <div className="transport-group transport-left">
           <button
             type="button"
-            className="transport-btn"
-            aria-label="First section"
-            title="gg"
-            onClick={firstSection}
-            disabled={!canGoPrevious}
+            className="transport-icon"
+            aria-label="Restart section"
+            title="Restart (r)"
+            onClick={restart}
           >
-            First
+            <IconRestart size={15} />
           </button>
           <button
             type="button"
-            className="transport-btn"
-            aria-label="Previous section"
-            title="↑ or k"
-            onClick={previousSection}
-            disabled={!canGoPrevious}
-          >
-            ↑ Prev
-          </button>
-          <button
-            type="button"
-            className="transport-btn is-primary"
+            className="transport-icon is-primary"
             aria-label={playing ? 'Pause' : 'Play'}
-            title={reducedMotion ? 'Autoplay is off with reduced motion' : 'Space'}
+            title={reducedMotion ? 'Autoplay is off with reduced motion' : 'Play or pause (Space)'}
             onClick={togglePlay}
             disabled={reducedMotion}
           >
-            {playing ? 'Pause' : 'Play'}
+            {playing ? <IconPause size={14} /> : <IconPlay size={14} />}
           </button>
           <button
             type="button"
-            className="transport-btn"
-            aria-label="Next section"
-            title="↓ or j"
-            onClick={nextSection}
-            disabled={!canGoNext}
-          >
-            ↓ Next
-          </button>
-          <button
-            type="button"
-            className="transport-btn"
-            aria-label="Last section"
-            title="G"
-            onClick={lastSection}
-            disabled={!canGoNext}
-          >
-            Last
-          </button>
-          <button
-            type="button"
-            className="transport-btn"
-            aria-label="Restart section"
-            title="r"
-            onClick={restart}
-          >
-            Restart
-          </button>
-          <button
-            type="button"
-            className="transport-btn"
+            className="transport-icon"
             aria-label="Previous animation step"
-            title="←"
+            title="Animation step back (←)"
             onClick={stepBack}
             disabled={!canStepBack}
           >
-            ← Step
+            <IconChevronLeft size={15} />
           </button>
           <button
             type="button"
-            className="transport-btn"
+            className="transport-icon"
             aria-label="Next animation step"
-            title="→"
+            title="Animation step forward (→)"
             onClick={stepForward}
             disabled={!canStepForward}
           >
-            Step →
+            <IconChevronRight size={15} />
           </button>
         </div>
         <div className="transport-scrub">
@@ -736,10 +821,37 @@ export function ChapterPlayer({
             {formatTime(time)} / {formatTime(timeline.duration)}
           </span>
         </div>
-        {reducedMotion && (
-          <p className="transport-note">Reduced motion: autoplay is off. Use Step, Next and Prev.</p>
-        )}
+        <div className="transport-group transport-right">
+          <button
+            type="button"
+            className="transport-icon"
+            aria-label="Previous section"
+            title="Previous block (↑ or k)"
+            onClick={previousSection}
+            disabled={!canGoPrevious}
+          >
+            <IconArrowUp size={15} />
+          </button>
+          <span className="transport-count" aria-live="polite">
+            {activeIndex + 1} / {sections.length}
+          </span>
+          <button
+            type="button"
+            className="transport-icon"
+            aria-label="Next section"
+            title="Next block (↓ or j)"
+            onClick={nextSection}
+            disabled={!canGoNext}
+          >
+            <IconArrowDown size={15} />
+          </button>
+        </div>
       </div>
+
+      {confettiKey !== null && !reducedMotion && <Celebration burstKey={confettiKey} />}
+      <span className="sr-only" aria-live="polite">
+        Section {activeIndex + 1} of {sections.length}: {activeSection.title}. {seenCount} seen.
+      </span>
     </div>
   );
 }

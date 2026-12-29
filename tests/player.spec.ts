@@ -20,6 +20,8 @@ async function seekRange(page: Page, ratio: number) {
   }, ratio);
 }
 
+const activeTitle = (page: Page) => page.locator('.transcript-section.is-active .transcript-title');
+
 test.describe('guided player', () => {
   test('play, pause, word click, scrub, step and outline controls work', async ({ page }) => {
     await page.goto('/#/lesson/bridge');
@@ -49,38 +51,43 @@ test.describe('guided player', () => {
     await seekRange(page, 0.6);
     const scrubbed = await page.locator('.transport-time').innerText();
     expect(scrubbed).not.toBe(pausedTime);
-    await expect(page.locator('.animated-code-line').first()).toBeVisible();
+    await expect(page.locator('.animated-code-line.is-visible').first()).toBeVisible();
 
-    // Animation step forward and back.
+    // Animation step forward and back with Left/Right.
     await blurActive(page);
     await page.keyboard.press('r');
     await expect(page.locator('.transport-time')).toContainText('0:00 /');
-    const stepBefore = await page.locator('.stage-meta').innerText();
+    await expect(page.locator('.chapter-page')).toHaveAttribute('data-step', '0');
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('.stage-meta')).not.toHaveText(stepBefore);
-    const stepAfter = await page.locator('.stage-meta').innerText();
+    await expect(page.locator('.chapter-page')).toHaveAttribute('data-step', '1');
     await page.keyboard.press('ArrowLeft');
-    await expect(page.locator('.stage-meta')).toHaveText(stepBefore);
+    await expect(page.locator('.chapter-page')).toHaveAttribute('data-step', '0');
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('.stage-meta')).toHaveText(stepAfter);
+    await expect(page.locator('.chapter-page')).toHaveAttribute('data-step', '1');
 
     // Up/down move between blocks (sections); left/right stay inside the block.
     await page.keyboard.press('ArrowDown');
-    await expect(page.locator('.stage-head h2')).toHaveText('The runtime model changed');
+    await expect(activeTitle(page)).toHaveText('The runtime model changed');
     await page.keyboard.press('ArrowUp');
-    await expect(page.locator('.stage-head h2')).toHaveText('One program, two languages');
+    await expect(activeTitle(page)).toHaveText('One program, two languages');
 
-    // Section navigation and outline.
     await page.keyboard.press('j');
-    await expect(page.locator('.stage-head h2')).toHaveText('The runtime model changed');
+    await expect(activeTitle(page)).toHaveText('The runtime model changed');
     await page.keyboard.press('k');
-    await expect(page.locator('.stage-head h2')).toHaveText('One program, two languages');
-    await page.getByRole('button', { name: 'Outline', exact: true }).click();
+    await expect(activeTitle(page)).toHaveText('One program, two languages');
+
+    await page.getByRole('button', { name: /Outline:/ }).click();
     await expect(page.locator('.chapter-outline')).toBeVisible();
+    await expect(page.locator('.outline-row')).toHaveCount(6);
     await page.locator('.outline-row').nth(2).click();
-    await expect(page.locator('.stage-head h2')).toHaveText('The error and interface replacements');
+    await expect(activeTitle(page)).toHaveText('The error and interface replacements');
     await expect(page.locator('.chapter-outline')).toHaveCount(0);
-    await expect(page.locator('.lesson-nav-next')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Keyboard shortcuts', exact: true }).click();
+    await expect(page.locator('.keys-panel')).toContainText('Play or pause');
+    await expect(page.locator('.keys-panel')).toContainText('Animation step');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.keys-panel')).toHaveCount(0);
   });
 
   test('keyboard shortcuts cover sections, first, last, restart and home', async ({ page }) => {
@@ -89,13 +96,13 @@ test.describe('guided player', () => {
     await blurActive(page);
 
     await page.keyboard.press('Shift+G');
-    await expect(page.locator('.stage-head h2')).toHaveText('Checkpoint');
-    await expect(page.getByRole('button', { name: 'Last section', exact: true })).toBeDisabled();
+    await expect(page.locator('.chapter-page')).toHaveAttribute('data-section-kind', 'checkpoint');
+    await expect(page.getByRole('button', { name: 'Next section', exact: true })).toBeDisabled();
 
     await page.keyboard.press('g');
     await page.keyboard.press('g');
-    await expect(page.locator('.stage-head h2')).toHaveText('One program, two languages');
-    await expect(page.getByRole('button', { name: 'First section', exact: true })).toBeDisabled();
+    await expect(activeTitle(page)).toHaveText('One program, two languages');
+    await expect(page.getByRole('button', { name: 'Previous section', exact: true })).toBeDisabled();
 
     await page.keyboard.press('Space');
     await page.waitForTimeout(400);
@@ -107,7 +114,7 @@ test.describe('guided player', () => {
     await page.keyboard.press('g');
     await page.keyboard.press('h');
     await expect(page).toHaveURL(/#\/$/);
-    await expect(page.locator('.hero-title')).toHaveText('Blood');
+    await expect(page.locator('.hero-badge')).toBeVisible();
   });
 
   test('autoplay advances across sections and the cover resumes with Continue', async ({ page }) => {
@@ -116,22 +123,22 @@ test.describe('guided player', () => {
     await seekRange(page, 0.98);
     await blurActive(page);
     await page.keyboard.press('Space');
-    await expect(page.locator('.stage-head h2')).toHaveText('The runtime model changed', { timeout: 6000 });
+    await expect(activeTitle(page)).toHaveText('The runtime model changed', { timeout: 6000 });
     await page.keyboard.press('Space');
 
-    await page.locator('.chapter-back').click();
+    await page.getByRole('link', { name: 'Go home', exact: true }).click();
     await expect(page).toHaveURL(/#\/$/);
     const row = page.locator('.lesson-row').first();
-    await expect(row.locator('.chapter-progress-track')).not.toHaveAttribute('aria-valuenow', '0');
-    const continueLink = page.getByRole('link', { name: 'Continue', exact: true });
+    await expect(row.locator('.chapter-row-count')).not.toHaveText('0/6');
+    const continueLink = page.getByRole('link', { name: /Continue/ });
     await expect(continueLink).toHaveAttribute('href', /#\/lesson\/bridge\?section=the-runtime-model-changed/);
     await continueLink.click();
-    await expect(page.locator('.stage-head h2')).toHaveText('The runtime model changed');
+    await expect(activeTitle(page)).toHaveText('The runtime model changed');
 
     await page.goto('/');
     await page.getByRole('button', { name: 'Reset progress', exact: true }).click();
-    await expect(page.locator('.lesson-row-meta').first()).toHaveText('0%');
-    await expect(page.getByRole('link', { name: 'Start chapter 1', exact: true })).toBeVisible();
+    await expect(page.locator('.lesson-row').first().locator('.chapter-row-count')).toHaveText('0/6');
+    await expect(page.locator('.continue-link')).toContainText('Get started');
   });
 
   test('reduced motion disables autoplay and instant stepping remains available', async ({ page }) => {
@@ -139,20 +146,21 @@ test.describe('guided player', () => {
     await page.goto('/#/lesson/bridge');
     await page.waitForSelector('.chapter-page');
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
-    await expect(page.locator('.transport-note')).toContainText('Reduced motion');
 
     await blurActive(page);
     await page.keyboard.press('Space');
     await page.waitForTimeout(600);
     await expect(page.locator('.transport-time')).toContainText('0:00 /');
 
-    const stepBefore = await page.locator('.stage-meta').innerText();
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('.stage-meta')).not.toHaveText(stepBefore);
+    await expect(page.locator('.chapter-page')).toHaveAttribute('data-step', '1');
     const transition = await page
       .locator('.transcript-section.is-active .word')
       .first()
       .evaluate((el) => getComputedStyle(el).transitionDuration);
     expect(transition).toBe('0s');
+
+    await page.getByRole('button', { name: 'Keyboard shortcuts', exact: true }).click();
+    await expect(page.locator('.keys-panel')).toContainText('reduced motion');
   });
 });

@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Interactive Blood study book for Go developers \u2014 guided chapters with reading-paced transcripts, synchronized code animations, embedded labs and runnable examples.",
+  "description": "Minimal interactive Blood study book for Go developers \u2014 short transcripts, synchronized code animations, embedded labs and runnable examples.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
