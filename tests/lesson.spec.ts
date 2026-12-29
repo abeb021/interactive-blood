@@ -1,44 +1,47 @@
 import { test, expect } from './fixtures';
 
-test.describe('lessons', () => {
-  test('diagram steps, compare layout, syntax palette and inline run work', async ({ page }) => {
+test.describe('guided chapters', () => {
+  test('split reader, synchronized code steps, compare, palette and inline run work', async ({ page }) => {
     await page.goto('/#/lesson/bridge');
-    await expect(page.locator('.lesson-title')).toHaveText('The Go → Blood map');
-    await expect(page.locator('.diagram-svg')).toBeVisible();
-    expect(await page.locator('.diagram-svg .dg-node').count()).toBeGreaterThan(0);
+    await expect(page.locator('.chapter-head h1')).toHaveText('The Go → Blood map');
+    await expect(page.locator('.chapter-prose')).toBeVisible();
+    await expect(page.locator('.chapter-stage')).toBeVisible();
+    await expect(page.locator('.transcript-section').first()).toHaveClass(/is-active/);
+    await expect(page.locator('.transcript-section')).toHaveCount(6);
 
-    await page.locator('.stage-tab').nth(1).click();
-    await expect(page.locator('.stage-tab').nth(1)).toHaveAttribute('aria-selected', 'true');
-    const firstNode = page.locator('.diagram-svg .dg-node').first();
-    await firstNode.click();
-    await expect(page.locator('.diagram-detail')).not.toContainText('Select a block');
-    await expect(page.locator('.diagram-detail strong')).not.toBeEmpty();
+    const code = page.locator('.animated-code');
+    await expect(code.locator('.animated-code-line').first()).toContainText('namespace hello');
+    await expect(page.locator('.stage-meta')).toContainText('Step 1 of');
 
-    await page.locator('.stage-tab').nth(0).click();
-    const compare = page.locator('.compare-grid');
-    await expect(compare.locator('.compare-pane')).toHaveCount(2);
-    const columns = await compare.evaluate(
-      (el) => getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length,
-    );
-    expect(columns).toBe(1);
+    const metaBefore = await page.locator('.stage-meta').innerText();
+    await page.getByRole('button', { name: 'Next animation step', exact: true }).click();
+    await expect(page.locator('.stage-meta')).not.toHaveText(metaBefore);
+    await expect(code.locator('.animated-code-line')).not.toHaveCount(1);
+    await page.getByRole('button', { name: 'Previous animation step', exact: true }).click();
+    await expect(page.locator('.stage-meta')).toHaveText(metaBefore);
 
-    const codeMetrics = await page.locator('.codeblock pre').first().evaluate((el) => {
+    const codeMetrics = await code.locator('.animated-code-pre').evaluate((el) => {
       const style = getComputedStyle(el);
       return { fontSize: style.fontSize, lineHeight: style.lineHeight };
     });
     expect(codeMetrics.fontSize).toBe('14.5px');
 
+    // Go comparison lives in a collapsible reference under the animated Blood code.
+    await page.locator('.go-compare summary').click();
+    const goBlock = page.locator('.go-compare .codeblock');
+    await expect(goBlock.locator('.tk-k').first()).toBeVisible();
     const palette = await page.evaluate(() => {
-      const color = (cls: string) => {
-        const el = document.querySelector(`.codeblock .${cls}`);
+      const color = (selector: string) => {
+        const el = document.querySelector(selector);
         return el ? getComputedStyle(el).color : null;
       };
       return {
-        keyword: color('tk-k'),
-        type: color('tk-t'),
-        string: color('tk-s'),
-        punctuation: color('tk-p'),
-        fn: color('tk-f'),
+        keyword: color('.go-compare .codeblock .tk-k'),
+        type: color('.go-compare .codeblock .tk-t'),
+        string: color('.go-compare .codeblock .tk-s'),
+        punctuation: color('.go-compare .codeblock .tk-p'),
+        fn: color('.go-compare .codeblock .tk-f'),
+        bloodKeyword: color('.animated-code .tk-k'),
       };
     });
     expect(palette).toEqual({
@@ -47,26 +50,72 @@ test.describe('lessons', () => {
       string: 'rgb(209, 188, 140)',
       punctuation: 'rgb(104, 104, 104)',
       fn: 'rgb(255, 255, 255)',
+      bloodKeyword: 'rgb(220, 31, 58)',
     });
 
-    await page.locator('.codeblock .code-action.is-run').first().click();
-    const output = page.locator('.codeblock .run-output').first();
+    await code.locator('.code-action.is-run').click();
+    const output = code.locator('.run-output');
     await expect(output).toContainText('Hello from Go, Blood!');
     await expect(output).toContainText('Test passed.');
 
-    await page
-      .locator('.codeblock')
-      .filter({ has: page.locator('.code-action.is-run') })
-      .first()
-      .getByRole('button', { name: 'Edit', exact: true })
-      .click();
+    await code.getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(page).toHaveURL(/#\/playground$/);
     await expect(page.locator('.pg-toolbar select').first()).toHaveValue('custom');
     await expect(page.locator('.pg-editor')).toHaveValue(/namespace hello/);
   });
 
-  test('checkpoint, progress persistence and next lesson work', async ({ page }) => {
+  test('Blood animated code steps reveal all syntax palette tokens', async ({ page }) => {
+    await page.goto('/#/lesson/bridge?section=read-a-blood-file-end-to-end');
+    await expect(page.locator('.stage-head h2')).toHaveText('Read a Blood file end to end');
+    for (let i = 0; i < 4; i += 1) {
+      await page.getByRole('button', { name: 'Next animation step', exact: true }).click();
+    }
+    const classes = ['tk-k', 'tk-t', 'tk-s', 'tk-p', 'tk-f'];
+    for (const cls of classes) {
+      await expect(page.locator(`.animated-code .${cls}`).first()).toBeVisible();
+    }
+    const color = await page.locator('.animated-code .tk-s').first().evaluate((el) => getComputedStyle(el).color);
+    expect(color).toBe('rgb(209, 188, 140)');
+    await expect(page.locator('.animated-code')).toContainText('test "a slug has no spaces"');
+  });
+
+  test('embedded labs render inside chapter flow for every lab', async ({ page }) => {
+    const pairs = [
+      ['bridge', 'translator'],
+      ['values', 'overflow'],
+      ['ownership', 'ownership'],
+      ['linear', 'ownership'],
+      ['failures', 'failures'],
+      ['services', 'services'],
+      ['prove', 'model'],
+    ];
+    for (const [chapter, lab] of pairs) {
+      await page.goto(`/#/lesson/${chapter}?section=lab-${lab}`);
+      await page.waitForSelector('.embedded-lab .lab');
+      await expect(page.locator('.embedded-lab .lab')).toBeVisible();
+      await expect(page.locator('.embedded-lab-head a')).toHaveAttribute('href', `#/labs/${lab}`);
+    }
+
+    await page.goto('/#/lesson/bridge?section=lab-translator');
+    await page.locator('.embedded-lab .lab-bar select').selectOption('errors');
+    await page.locator('.embedded-lab').getByRole('tab', { name: /handles it/ }).click();
+    await expect(page.locator('.embedded-lab .tl-step-body h3')).toContainText(/handles/i);
+    await expect(page.locator('.embedded-lab .tl-line.is-active')).toHaveCount(2);
+
+    await page.goto('/#/lesson/prove?section=lab-model');
+    await expect(page.locator('.embedded-lab .mdl-verdict h3')).toHaveText('Proved');
+    await page.locator('.embedded-lab').getByRole('switch').click();
+    await expect(page.locator('.embedded-lab .mdl-verdict h3')).toHaveText('Violated');
+  });
+
+  test('checkpoint, progress persistence, Continue and next chapter work', async ({ page }) => {
     await page.goto('/#/lesson/bridge');
+    await page.getByRole('button', { name: 'Outline', exact: true }).click();
+    await expect(page.locator('.outline-row')).toHaveCount(6);
+    await page.locator('.outline-row').last().click();
+    await expect(page.locator('.stage-head h2')).toHaveText('Checkpoint');
+    await expect(page.locator('.command-section')).toContainText('blood check');
+
     const options = page.locator('.quiz-option');
     await options.nth(0).click();
     await page.getByRole('button', { name: 'Check answer', exact: true }).click();
@@ -75,17 +124,31 @@ test.describe('lessons', () => {
     await options.nth(2).click();
     await page.getByRole('button', { name: 'Check answer', exact: true }).click();
     await expect(page.locator('.feedback')).toContainText('Correct. Lesson complete.');
+    await expect(page.locator('.explanation')).toContainText('fails');
     expect(await page.evaluate(() => localStorage.getItem('study-progress-blood'))).toContain('"bridge":true');
 
     await page.reload();
-    await expect(page.locator('.lesson-meta')).toContainText('Completed');
+    await expect(page.locator('.chapter-meta')).toContainText('Completed');
+    await expect(page.locator('.stage-head h2')).toHaveText('Checkpoint');
     expect(await page.locator('.quiz-option.is-correct').count()).toBeGreaterThan(0);
+    await expect(page.locator('.explanation')).toBeVisible();
+
+    await page.goto('/');
+    const continueLink = page.getByRole('link', { name: 'Continue', exact: true });
+    await expect(continueLink).toBeVisible();
+    await expect(continueLink).toHaveAttribute('href', /#\/lesson\/bridge\?section=checkpoint/);
+    const row = page.locator('.lesson-row').first();
+    await expect(row.locator('.lesson-row-meta')).toHaveText('Completed');
+    await expect(row.locator('.chapter-progress-track')).toHaveAttribute('aria-valuenow', '100');
+    await continueLink.click();
+    await expect(page.locator('.chapter-head h1')).toHaveText('The Go → Blood map');
+    await expect(page.locator('.explanation')).toBeVisible();
 
     await page.locator('.lesson-nav-next').click();
-    await expect(page.locator('.lesson-title')).not.toHaveText('The Go → Blood map');
+    await expect(page.locator('.chapter-head h1')).toHaveText('Projects, namespaces & packages');
   });
 
-  test('every runnable lesson example runs in the browser', async ({ page }) => {
+  test('every runnable chapter example runs in the browser', async ({ page }) => {
     test.setTimeout(180_000);
     await page.goto('/');
     const ids = await page.locator('.lesson-row').evaluateAll((rows) =>
@@ -96,25 +159,22 @@ test.describe('lessons', () => {
     let runs = 0;
     for (const id of ids) {
       await page.goto(`/#/lesson/${id}`);
-      await page.waitForSelector('.lesson-stage');
-      const tabCount = await page.locator('.stage-tab').count();
-      for (let step = 0; step < tabCount; step += 1) {
-        await page.locator('.stage-tab').nth(step).click();
-        await page.waitForTimeout(80);
-        const blocks = page.locator('.codeblock').filter({ has: page.locator('.code-action.is-run') });
-        const count = await blocks.count();
-        for (let index = 0; index < count; index += 1) {
-          const block = blocks.nth(index);
-          await block.locator('.code-action.is-run').click();
-          const output = block.locator('.run-output');
+      await page.waitForSelector('.chapter-page');
+      for (let section = 0; section < 8; section += 1) {
+        const runButton = page.locator('.animated-code .code-action.is-run');
+        if ((await runButton.count()) > 0) {
+          await runButton.first().click();
+          const output = page.locator('.animated-code .run-output').first();
           await output.waitFor({ timeout: 8000 });
           const text = await output.innerText();
-          expect(text, `${id} step ${step + 1} block ${index + 1}`).not.toMatch(
-            /Failed|error|undefined variable/i,
-          );
-          expect(text.trim().length, `${id} step ${step + 1} block ${index + 1}`).toBeGreaterThan(0);
+          expect(text, `${id} section ${section + 1}`).not.toMatch(/Failed|error|undefined variable/i);
+          expect(text.trim().length, `${id} section ${section + 1}`).toBeGreaterThan(0);
           runs += 1;
         }
+        const next = page.getByRole('button', { name: 'Next section', exact: true });
+        if (await next.isDisabled()) break;
+        await next.click();
+        await page.waitForTimeout(30);
       }
     }
     expect(runs).toBe(22);
