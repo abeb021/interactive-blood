@@ -1,7 +1,7 @@
-import type { Lesson } from './types';
+import type { LessonSeed } from './types';
 import { blood, compare, shell } from './snippets';
 
-export const FOUNDATIONS_LESSONS: Lesson[] = [
+export const FOUNDATIONS_LESSONS: LessonSeed[] = [
   {
     id: 'bridge',
     order: 1,

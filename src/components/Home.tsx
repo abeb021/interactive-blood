@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { BOOK } from '../book';
 import WaveField from './WaveField';
-import type { LabEntry, Lesson, Level } from '../data/types';
+import type { Chapter, LabEntry, Level } from '../data/types';
 import type { ProgressState } from '../hooks/useProgress';
 
 function filterHash(level: string, topic: string): string {
@@ -13,26 +13,28 @@ function filterHash(level: string, topic: string): string {
 }
 
 export function Home({
-  lessons,
+  chapters,
   levels,
   labs,
   progress,
   accent,
   search,
+  onReset,
 }: {
-  lessons: Lesson[];
+  chapters: Chapter[];
   levels: Level[];
   labs: Record<string, LabEntry>;
   progress: ProgressState;
   accent: string;
   search: string;
+  onReset: () => void;
 }) {
-  const ordered = useMemo(() => [...lessons].sort((a, b) => a.order - b.order), [lessons]);
+  const ordered = useMemo(() => [...chapters].sort((a, b) => a.order - b.order), [chapters]);
   const labList = useMemo(() => Object.values(labs), [labs]);
   const concepts = useMemo(() => {
     const seen: string[] = [];
-    ordered.forEach((lesson) => {
-      if (!seen.includes(lesson.concept)) seen.push(lesson.concept);
+    ordered.forEach((chapter) => {
+      if (!seen.includes(chapter.concept)) seen.push(chapter.concept);
     });
     return seen;
   }, [ordered]);
@@ -43,17 +45,36 @@ export function Home({
   const levelFilter = levels.some((level) => level.id === rawLevel) ? rawLevel : 'all';
   const topicFilter = concepts.includes(rawTopic) ? rawTopic : 'all';
 
-  const completedCount = ordered.filter((lesson) => progress.completed[lesson.id]).length;
-  const nextIncomplete = ordered.find((lesson) => !progress.completed[lesson.id]) ?? null;
-  const lastIncomplete = progress.last
-    ? ordered.find((lesson) => lesson.id === progress.last && !progress.completed[lesson.id])
+  const completedCount = ordered.filter((chapter) => progress.completed[chapter.id]).length;
+  const totalSections = ordered.reduce((sum, chapter) => sum + chapter.sections.length, 0);
+  const hasProgress = Boolean(
+    progress.lastPosition ||
+      completedCount > 0 ||
+      Object.values(progress.positions).length > 0 ||
+      Object.values(progress.seen).some((entry) => Object.keys(entry ?? {}).length > 0),
+  );
+  const storedTarget = progress.lastPosition
+    ? ordered.find((chapter) => chapter.id === progress.lastPosition?.chapterId)
     : undefined;
-  const resumeLesson = lastIncomplete ?? nextIncomplete;
+  const nextIncomplete =
+    ordered.find((chapter) => !progress.completed[chapter.id]) ?? ordered[0] ?? null;
+  const continueChapter = storedTarget ?? nextIncomplete;
+  const continueSection = storedTarget
+    ? storedTarget.sections.find((section) => section.id === progress.lastPosition?.sectionId)
+    : undefined;
+  const continueHref = continueChapter
+    ? storedTarget && continueSection
+      ? `#/lesson/${storedTarget.id}?section=${encodeURIComponent(continueSection.id)}&t=${Math.max(
+          0,
+          Math.floor(progress.lastPosition?.time ?? 0),
+        )}`
+      : `#/lesson/${continueChapter.id}`
+    : '#/';
 
   const filtered = ordered.filter(
-    (lesson) =>
-      (levelFilter === 'all' || lesson.level === levelFilter) &&
-      (topicFilter === 'all' || lesson.concept === topicFilter),
+    (chapter) =>
+      (levelFilter === 'all' || chapter.level === levelFilter) &&
+      (topicFilter === 'all' || chapter.concept === topicFilter),
   );
 
   return (
@@ -63,19 +84,19 @@ export function Home({
         <div className="hero-wave-shade" aria-hidden="true" />
         <div className="container">
           <h1 className="hero-title">Blood</h1>
-          <p className="hero-sub">A study book for Go developers.</p>
+          <p className="hero-sub">A guided study book for Go developers.</p>
           <p className="hero-lede">{BOOK.heroLede}</p>
           <div className="hero-actions">
-            {resumeLesson ? (
-              <a className="btn btn-primary" href={`#/lesson/${resumeLesson.id}`}>
-                {completedCount === 0 ? 'Start lesson' : 'Continue lesson'} {resumeLesson.order}
+            {continueChapter ? (
+              <a className="btn btn-primary" href={continueHref}>
+                {hasProgress ? 'Continue' : 'Start chapter 1'}
               </a>
             ) : (
               <a className="btn btn-primary" href="#/playground">
                 Open playground
               </a>
             )}
-            {resumeLesson && (
+            {continueChapter && (
               <a className="btn btn-ghost" href="#/playground">
                 Open playground
               </a>
@@ -84,15 +105,19 @@ export function Home({
               Open labs
             </a>
           </div>
+          <p className="hero-note">
+            No audio: each chapter is a reading-paced transcript with synchronized code and step-driven
+            demos. Play, pause, scrub or step by keyboard; progress and Continue stay in this browser.
+          </p>
         </div>
       </section>
 
       <section className="section" id="curriculum">
         <div className="container">
           <header className="section-head">
-            <h2>Curriculum</h2>
+            <h2>Chapters</h2>
             <p className="section-note">
-              {completedCount} of {ordered.length} lessons complete
+              {completedCount} of {ordered.length} chapters complete · {totalSections} sections
             </p>
           </header>
 
@@ -143,7 +168,7 @@ export function Home({
 
           <div className="curriculum-list">
             {levels.map((level) => {
-              const items = filtered.filter((lesson) => lesson.level === level.id);
+              const items = filtered.filter((chapter) => chapter.level === level.id);
               if (!items.length) return null;
               return (
                 <section className="level" key={level.id} aria-labelledby={`level-${level.id}`}>
@@ -154,14 +179,36 @@ export function Home({
                     <p className="level-summary">{level.summary}</p>
                   </header>
                   <ul className="lesson-list">
-                    {items.map((lesson) => {
-                      const done = Boolean(progress.completed[lesson.id]);
+                    {items.map((chapter) => {
+                      const done = Boolean(progress.completed[chapter.id]);
+                      const seen = Object.keys(progress.seen[chapter.id] ?? {}).length;
+                      const percent = done
+                        ? 100
+                        : Math.round((Math.min(seen, chapter.sections.length) / chapter.sections.length) * 100);
                       return (
-                        <li key={lesson.id}>
-                          <a className="lesson-row" href={`#/lesson/${lesson.id}`}>
-                            <span className="lesson-row-title">{lesson.title}</span>
-                            <span className={`lesson-row-meta${done ? ' is-done' : ''}`}>
-                              {done ? 'Completed' : `${lesson.minutes} min`}
+                        <li key={chapter.id}>
+                          <a className="lesson-row chapter-row" href={`#/lesson/${chapter.id}`}>
+                            <span className="lesson-row-main">
+                              <span className="lesson-row-title">{chapter.title}</span>
+                              <span className="lesson-row-sub">
+                                {chapter.concept} · {chapter.minutes} min · {seen} of{' '}
+                                {chapter.sections.length} sections
+                              </span>
+                            </span>
+                            <span className="lesson-row-side">
+                              <span className={`lesson-row-meta${done ? ' is-done' : ''}`}>
+                                {done ? 'Completed' : `${percent}%`}
+                              </span>
+                              <span
+                                className="chapter-progress-track"
+                                role="progressbar"
+                                aria-label={`${chapter.title} progress`}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-valuenow={percent}
+                              >
+                                <span style={{ width: `${percent}%` }} />
+                              </span>
                             </span>
                           </a>
                         </li>
@@ -174,7 +221,7 @@ export function Home({
 
             {filtered.length === 0 && (
               <div className="empty-state">
-                <p>No lessons match these filters.</p>
+                <p>No chapters match these filters.</p>
                 <button
                   type="button"
                   className="btn btn-ghost"
@@ -187,6 +234,14 @@ export function Home({
               </div>
             )}
           </div>
+
+          {hasProgress && (
+            <div className="progress-reset">
+              <button type="button" className="btn btn-quiet" onClick={onReset}>
+                Reset progress
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -194,7 +249,7 @@ export function Home({
         <div className="container">
           <header className="section-head">
             <h2>Labs</h2>
-            <p className="section-note">Short exercises for the rules the compiler enforces.</p>
+            <p className="section-note">Embedded in chapters and also open here as full pages.</p>
           </header>
           <ul className="lab-list">
             {labList.map((lab) => (

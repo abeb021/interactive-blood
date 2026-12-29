@@ -1,7 +1,7 @@
-import type { Lesson } from './types';
+import type { LessonSeed } from './types';
 import { blood, compare } from './snippets';
 
-export const OWNERSHIP_LESSONS: Lesson[] = [
+export const OWNERSHIP_LESSONS: LessonSeed[] = [
   {
     id: 'ownership',
     order: 7,

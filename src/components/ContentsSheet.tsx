@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BOOK } from '../book';
-import type { LabEntry, Lesson, Level } from '../data/types';
+import type { Chapter, LabEntry, Level } from '../data/types';
 import { ACCENT_OPTIONS } from '../hooks/useAccent';
 import type { Route } from '../hooks/useHashRoute';
 
@@ -17,7 +17,7 @@ export function ContentsSheet({
 }: {
   open: boolean;
   onClose: () => void;
-  lessons: Lesson[];
+  lessons: Chapter[];
   levels: Level[];
   labs: Record<string, LabEntry>;
   route: Route;

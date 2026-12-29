@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { LabEntry, Lesson, Level } from '../data/types';
+import type { Chapter, LabEntry, Level } from '../data/types';
 
 export function LabsPage({
   labs,
@@ -54,7 +54,7 @@ export function LabPage({
   lab: LabEntry;
   labs: Record<string, LabEntry>;
   levels: Level[];
-  lessons: Lesson[];
+  lessons: Chapter[];
 }) {
   const labList = useMemo(() => Object.values(labs), [labs]);
   const index = labList.findIndex((item) => item.id === lab.id);

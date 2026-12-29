@@ -5,8 +5,8 @@
  * Usage:
  *   BLOOD_BIN=/path/to/blood npm run verify:blood
  *
- * The script bundles the lesson data with esbuild so it checks the same code the site shows.
- * Runnable lesson blocks, Playground presets and the compile-only examples in
+ * The script bundles the chapter data with esbuild so it checks the same code the site shows.
+ * Runnable section blocks sourced from chapter code animations, Playground presets and the compile-only examples in
  * src/data/verified.ts are all included. Inline fragments and deliberately broken listings
  * are not. Exit code 2 means the Blood compiler was not found.
  */
@@ -62,7 +62,7 @@ await build({
   logLevel: 'silent',
 });
 
-const { LESSONS } = await import(pathToFileURL(path.join(bundleDir, 'index.mjs')).href);
+const { CHAPTERS } = await import(pathToFileURL(path.join(bundleDir, 'index.mjs')).href);
 const { PRESETS } = await import(pathToFileURL(path.join(bundleDir, 'playground.mjs')).href);
 const { VERIFIED_EXAMPLES } = await import(pathToFileURL(path.join(bundleDir, 'verified.mjs')).href);
 
@@ -79,13 +79,23 @@ function addCase(id, title, code, origin) {
   cases.push({ id, title, code, origin });
 }
 
-LESSONS.forEach((lesson) => {
-  lesson.scenes.forEach((scene, index) => {
-    if (scene.code?.lang === 'blood' && scene.code.runnable) {
-      addCase(`${lesson.id}:scene-${index + 1}`, scene.code.label ?? lesson.title, scene.code.source, 'lesson code');
+CHAPTERS.forEach((chapter) => {
+  chapter.sections.forEach((section) => {
+    if (section.code?.lang === 'blood' && section.code.runnable) {
+      addCase(
+        `${chapter.id}:${section.id}`,
+        section.code.label ?? chapter.title,
+        section.code.source,
+        'section code',
+      );
     }
-    if (scene.compare?.blood?.runnable && scene.compare.blood.lang === 'blood') {
-      addCase(`${lesson.id}:scene-${index + 1}:compare`, `${lesson.title} (Go vs Blood)`, scene.compare.blood.source, 'compare');
+    if (section.compare?.blood?.runnable && section.compare.blood.lang === 'blood') {
+      addCase(
+        `${chapter.id}:${section.id}:compare`,
+        `${chapter.title} (Go vs Blood)`,
+        section.compare.blood.source,
+        'compare',
+      );
     }
   });
 });
