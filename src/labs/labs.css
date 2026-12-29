@@ -60,27 +60,27 @@
   border-left: 1px solid var(--border);
 }
 .tl-pane-head {
-  padding: 8px 12px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--border);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.4;
   color: var(--faint);
 }
 .tl-code {
   margin: 0;
-  padding: 10px 0;
+  padding: 12px 0;
   overflow: auto;
-  max-height: 420px;
+  max-height: 460px;
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.7;
-  color: #c9c9c9;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: #f0f0f0;
 }
 .tl-line {
   display: flex;
   align-items: baseline;
   min-width: max-content;
-  padding: 1px 12px 1px 0;
+  padding: 2px 14px 2px 0;
   white-space: pre;
   transition: background 0.15s;
 }
@@ -90,10 +90,10 @@
 }
 .tl-ln {
   flex: none;
-  width: 36px;
+  width: 40px;
   padding-right: 12px;
   text-align: right;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--faint);
   user-select: none;
 }
@@ -406,7 +406,7 @@
   background: #0e0e0e;
 }
 .fl-code .code-head {
-  padding: 8px 12px;
+  padding: 8px 14px;
 }
 .compile-state {
   font-size: 12.5px;
@@ -421,13 +421,13 @@
 }
 .fl-code-body {
   margin: 0;
-  padding: 12px 14px;
+  padding: 14px 16px;
   overflow: auto;
-  max-height: 400px;
+  max-height: 460px;
   font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.68;
-  color: #c9c9c9;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #f0f0f0;
   white-space: pre;
 }
 .compile-error {
@@ -647,7 +647,7 @@
 .svc-wiring code,
 .svc-notes code {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--ink);
 }
 .svc-output {
@@ -656,8 +656,8 @@
   border: 1px solid var(--border);
   background: #0e0e0e;
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.65;
+  font-size: 13.5px;
+  line-height: 1.7;
   color: var(--ink);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -941,14 +941,14 @@
 }
 .mdl-details pre {
   margin-top: 10px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--border);
   background: #0e0e0e;
   overflow: auto;
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  line-height: 1.65;
-  color: var(--weak);
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #f0f0f0;
 }
 .mdl-board {
   display: flex;
@@ -1184,6 +1184,13 @@
   }
 }
 @media (max-width: 560px) {
+  .tl-code {
+    font-size: 13.5px;
+  }
+  .fl-code-body {
+    font-size: 13.5px;
+    padding: 12px 14px;
+  }
   .ol-var-row {
     grid-template-columns: 1fr;
     gap: 18px;
