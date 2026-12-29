@@ -6,8 +6,7 @@ test.describe('cover', () => {
   test('renders the minimal Blood cover with all 16 chapters', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.site-brand')).toHaveText('Blood');
-    await expect(page.locator('canvas.dot-grid')).toBeVisible();
-    await expect(page.locator('.hero-badge')).toBeVisible();
+    await expect(page.locator('canvas.wave-field')).toBeVisible();
     await expect(page.locator('.lesson-row')).toHaveCount(16);
     await expect(page.locator('.level-heading')).toHaveCount(3);
     await expect(page.locator('.level-heading').first()).toHaveText('From Go to Blood');
@@ -15,7 +14,7 @@ test.describe('cover', () => {
     await expect(page.locator('.welcome-banner')).toContainText('Learn Blood by reading a little');
 
     // The old inherited chrome is gone.
-    await expect(page.locator('canvas.wave-field')).toHaveCount(0);
+    await expect(page.locator('.dot-grid')).toHaveCount(0);
     await expect(page.locator('.hero-title')).toHaveCount(0);
     await expect(page.locator('.contents-trigger')).toHaveCount(0);
 

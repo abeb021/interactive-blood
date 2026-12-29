@@ -114,7 +114,7 @@ test.describe('guided player', () => {
     await page.keyboard.press('g');
     await page.keyboard.press('h');
     await expect(page).toHaveURL(/#\/$/);
-    await expect(page.locator('.hero-badge')).toBeVisible();
+    await expect(page.locator('canvas.wave-field')).toBeVisible();
   });
 
   test('autoplay advances across sections and the cover resumes with Continue', async ({ page }) => {

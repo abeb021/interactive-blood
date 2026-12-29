@@ -2,8 +2,7 @@ import { useMemo } from 'react';
 import type { Chapter, Level } from '../data/types';
 import type { ProgressState } from '../hooks/useProgress';
 import { ChapterProgressRing } from './ChapterProgressRing';
-import { DotGrid } from './DotGrid';
-import { HeroBadge } from './HeroBadge';
+import WaveField from './WaveField';
 
 export function Home({
   chapters,
@@ -48,10 +47,7 @@ export function Home({
   return (
     <div className="home-page">
       <section className="home-hero" aria-label="Blood study book">
-        <DotGrid />
-        <div className="home-hero-badge">
-          <HeroBadge />
-        </div>
+        <WaveField accent="#dc1f3a" />
       </section>
 
       <div className="welcome-banner">

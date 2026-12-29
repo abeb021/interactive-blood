@@ -4,7 +4,6 @@ import type { AnimatedCodeDef, CodeAnnotation, CodeLineDef } from '../data/types
 import { resolveTemplate } from '../data/animate';
 import { highlight } from '../lib/highlight';
 import type { HighlightToken } from '../lib/highlight';
-import { IconCursorPointer } from './icons';
 
 export interface CodeFrame {
   revealed: Set<string>;
@@ -107,7 +106,6 @@ function LineContent({
         className={`code-annotation is-${annotation.kind}`}
         data-annotation={annotation.kind}
       >
-        {annotation.kind === 'cursor' && <IconCursorPointer size={13} className="code-cursor-icon" />}
         {renderRange(tokens, matchIndex, end)}
       </mark>
       {renderRange(tokens, end, text.length)}
@@ -147,6 +145,20 @@ export function AnimatedCode({ code, step }: { code: AnimatedCodeDef; step: numb
   const focusSet = frame.focus ? new Set(frame.focus) : null;
   const heightEm = Math.max(1, visibleIds.length) * LINE_HEIGHT_EM;
 
+  const annotationEntry =
+    [...resolvedAnnotations.entries()].find(([, entry]) => entry.kind === 'cursor') ??
+    [...resolvedAnnotations.entries()][0];
+  const cursorLineId =
+    annotationEntry?.[0] ??
+    code.lines.find((line) => frame.revealed.has(line.id) && (!focusSet || focusSet.has(line.id)))?.id ??
+    visibleIds[0];
+  const cursorText = cursorLineId ? (visibleText.get(cursorLineId) ?? '') : '';
+  const cursorColumn =
+    annotationEntry?.[1].pattern && cursorText.includes(annotationEntry[1].pattern)
+      ? cursorText.indexOf(annotationEntry[1].pattern)
+      : Math.max(0, cursorText.search(/\S|$/));
+  const cursorRow = cursorLineId ? visibleIds.indexOf(cursorLineId) : -1;
+
   return (
     <div className="animated-code" data-step={step} data-steps={code.flow.length}>
       <pre className="animated-code-pre" tabIndex={0} aria-label={`${code.label} animated code`}>
@@ -183,6 +195,16 @@ export function AnimatedCode({ code, step }: { code: AnimatedCodeDef; step: numb
               </span>
             );
           })}
+          {cursorRow >= 0 && (
+            <span
+              className="code-cursor-follow"
+              aria-hidden="true"
+              style={{
+                left: `${cursorColumn}ch`,
+                transform: `translateY(${cursorRow * LINE_HEIGHT_EM + 0.14}em)`,
+              }}
+            />
+          )}
         </code>
       </pre>
     </div>

@@ -28,10 +28,9 @@ test.describe('mobile layout', () => {
     }
   });
 
-  test('cover is a narrow column with dot grid, badge and 16 chapters', async ({ page }) => {
+  test('cover is a narrow column with wave field and 16 chapters', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('canvas.dot-grid')).toBeVisible();
-    await expect(page.locator('.hero-badge')).toBeVisible();
+    await expect(page.locator('canvas.wave-field')).toBeVisible();
     await expect(page.locator('.lesson-row')).toHaveCount(16);
     await expect(page.locator('.site-nav-links')).toContainText('Playground');
     await page.locator('.site-nav-links').getByRole('link', { name: 'Labs', exact: true }).click();
