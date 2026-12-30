@@ -165,6 +165,8 @@ export function AnimatedCode({ code, step }: { code: AnimatedCodeDef; step: numb
     code.lines.find((line) => frame.revealed.has(line.id) && (!focusSet || focusSet.has(line.id)))?.id ??
     visibleIds[0];
   const cursorRow = cursorLineId ? visibleIds.indexOf(cursorLineId) : -1;
+  const previousRevealed = previousFrame?.revealed ?? null;
+  let revealOrder = 0;
 
   return (
     <div className="animated-code" data-step={step} data-steps={code.flow.length}>
@@ -177,6 +179,9 @@ export function AnimatedCode({ code, step }: { code: AnimatedCodeDef; step: numb
             const y = visible ? visibleIndex : (lastY.current.get(line.id) ?? 0);
             const dimmed = visible && focusSet !== null && !focusSet.has(line.id);
             const annotation = visible ? resolvedAnnotations.get(line.id) : undefined;
+            const isNew = visible && (!previousRevealed || !previousRevealed.has(line.id));
+            const revealDelay = isNew ? Math.min(revealOrder, 14) * (previousRevealed ? 0.09 : 0.05) : 0;
+            if (isNew) revealOrder += 1;
             return (
               <span
                 key={line.id}
@@ -190,6 +195,7 @@ export function AnimatedCode({ code, step }: { code: AnimatedCodeDef; step: numb
                   transform: `translateY(${y * LINE_HEIGHT_EM}em)`,
                   opacity: visible ? (dimmed ? 0.52 : 1) : 0,
                   filter: visible ? 'blur(0px)' : 'blur(3px)',
+                  transitionDelay: `${revealDelay}s`,
                 }}
               >
                 <span key={`${line.id}-${text}`} className="animated-code-line-text">
