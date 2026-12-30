@@ -225,23 +225,26 @@ function pickTrigger(
   words: WordTiming[],
   group: string[],
   previousIndex: number,
-  fallbackIndex: number,
+  expectedIndex: number,
 ): { triggerIndex: number; at: string } {
   const candidates = candidateTokens(group);
-  let best: { index: number; token: string } | null = null;
+  const total = Math.max(1, words.length);
+  const span = total / 4;
+  const radius = Math.max(4, Math.round(span * 1.5));
+  let best: { index: number; token: string; distance: number } | null = null;
   for (const token of candidates) {
     for (let index = previousIndex + 1; index < words.length; index += 1) {
-      if (best && index >= best.index) break;
       const word = words[index];
-      if (wordMatchesTrigger(word.text, word.plain, token)) {
-        best = { index, token };
-        break;
+      if (!wordMatchesTrigger(word.text, word.plain, token)) continue;
+      const distance = Math.abs(index - expectedIndex);
+      if (distance > radius) continue;
+      if (!best || distance < best.distance || (distance === best.distance && index < best.index)) {
+        best = { index, token, distance };
       }
     }
-    if (best && best.index <= previousIndex + 2) break;
   }
   if (best) return { triggerIndex: best.index, at: best.token };
-  const index = Math.max(previousIndex + 1, Math.min(words.length - 1, fallbackIndex));
+  const index = Math.min(words.length - 1, Math.max(previousIndex + 1, expectedIndex));
   return { triggerIndex: index, at: words[index]?.plain || 'the' };
 }
 
@@ -298,8 +301,16 @@ export function animateCode(sourceInput: string, options: AnimateOptions): Anima
   let previousTriggerIndex = -1;
   for (let groupIndex = 1; groupIndex < groups.length; groupIndex += 1) {
     const group = groups[groupIndex];
-    const fallback = Math.round((words.length * groupIndex) / Math.max(1, groups.length));
-    const trigger = pickTrigger(words, group.map((index) => lines[index]), previousTriggerIndex, fallback);
+    const expected = Math.min(
+      words.length - 1,
+      Math.round((words.length * groupIndex) / Math.max(1, groups.length)),
+    );
+    const trigger = pickTrigger(
+      words,
+      group.map((index) => lines[index]),
+      previousTriggerIndex,
+      expected,
+    );
     previousTriggerIndex = trigger.triggerIndex;
     const annotation = pickAnnotation(group, lines, lineIds);
     flow.push({
