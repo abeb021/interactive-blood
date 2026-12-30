@@ -8,6 +8,7 @@ import { CHAPTERS, LEVELS } from './data';
 import { LABS } from './labs/registry';
 import { routeKey, useHashRoute } from './hooks/useHashRoute';
 import { useProgress } from './hooks/useProgress';
+import { sound } from './lib/sound';
 
 const ChapterPlayer = lazy(() =>
   import('./components/ChapterPlayer').then((module) => ({ default: module.ChapterPlayer })),
@@ -46,6 +47,8 @@ export default function App() {
   useEffect(() => {
     document.title = `${BOOK.title} — ${BOOK.tagline}`;
   }, []);
+
+  useEffect(() => sound.attach(), []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });

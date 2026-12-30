@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Chapter } from '../data/types';
 import { RichText } from './RichText';
+import { sound } from '../lib/sound';
 
 export function CheckpointPanel({
   chapter,
@@ -40,6 +41,7 @@ export function CheckpointPanel({
     if (selected === null) return;
     setChecked(true);
     if (selected === checkpoint.answer) onComplete(chapter.id);
+    else sound.play('error');
   };
 
   const correct = selected === checkpoint.answer;

@@ -15,9 +15,11 @@ import {
 import type { Timeline } from '../lib/timeline';
 import { AnimatedCode } from './AnimatedCode';
 import { BloodOutput } from './BloodOutput';
+import { SoundToggle } from './SoundToggle';
 import { Celebration } from './Celebration';
 import { CheckpointPanel } from './CheckpointPanel';
 import { useCopy } from './CodeBlock';
+import { sound } from '../lib/sound';
 import { CodeText } from './CodeText';
 import { RichText } from './RichText';
 import { SectionDots } from './SectionDots';
@@ -299,14 +301,31 @@ export function ChapterPlayer({
     }
   }, [time, playing, reducedMotion, activeIndex, timelines, sections.length, jumpToSection, commitPosition]);
 
+  // Effect-style synth cues: navigation tick on block change, pentatonic step note on animation change.
+  const soundSectionRef = useRef<string | undefined>(activeSection?.id);
+  const soundStepRef = useRef(activeStep);
+  useEffect(() => {
+    if (soundSectionRef.current !== activeSection?.id) {
+      soundSectionRef.current = activeSection?.id;
+      soundStepRef.current = activeStep;
+      sound.play('nav');
+      return;
+    }
+    if (soundStepRef.current !== activeStep) {
+      soundStepRef.current = activeStep;
+      sound.play('step');
+    }
+  }, [activeStep, activeSection?.id]);
+
   // Section completion: small ring at the section dot, plus a checkpoint confetti burst.
   useEffect(() => {
-    if (reducedMotion) return;
     const duration = timeline?.duration ?? 0;
     const section = sections[activeIndex];
     if (!section || duration <= 0 || time < duration - 0.03) return;
     if (completedSectionsRef.current.has(section.id)) return;
     completedSectionsRef.current.add(section.id);
+    sound.play('complete');
+    if (reducedMotion) return;
     setFlash((previous) => ({
       id: section.id,
       key: (previous?.key ?? 0) + 1,
@@ -525,6 +544,7 @@ export function ChapterPlayer({
 
   const handleCheckpointComplete = (id: string) => {
     onComplete(id);
+    sound.play('success');
     if (!reducedMotion) setConfettiKey((previous) => (previous ?? 0) + 1);
   };
 
@@ -667,6 +687,7 @@ export function ChapterPlayer({
               seen={progress.seen[chapter.id]}
               flash={flash}
             />
+            <SoundToggle className="bar-icon" />
             <button
               type="button"
               className={`bar-icon${keysOpen ? ' is-active' : ''}`}

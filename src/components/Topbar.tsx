@@ -1,4 +1,5 @@
 import { BOOK } from '../book';
+import { SoundToggle } from './SoundToggle';
 
 export function Topbar() {
   return (
@@ -13,6 +14,7 @@ export function Topbar() {
         <a href={BOOK.repoUrl} target="_blank" rel="noopener noreferrer">
           GitHub
         </a>
+        <SoundToggle />
       </nav>
     </header>
   );
@@ -34,6 +36,7 @@ export function SiteFooter() {
         <a href={BOOK.repoUrl} target="_blank" rel="noopener noreferrer">
           GitHub
         </a>
+        <SoundToggle />
       </nav>
     </footer>
   );
