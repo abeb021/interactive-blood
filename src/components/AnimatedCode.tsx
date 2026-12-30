@@ -115,6 +115,18 @@ function LineContent({
 
 export function AnimatedCode({ code, step }: { code: AnimatedCodeDef; step: number }) {
   const frame = useMemo(() => frameAtStep(code, step), [code, step]);
+  const previousFrame = useMemo(() => (step > 0 ? frameAtStep(code, step - 1) : null), [code, step]);
+  const morphedLineIds = useMemo(() => {
+    const morphed = new Set<string>();
+    if (!previousFrame) return morphed;
+    for (const line of code.lines) {
+      if (!frame.revealed.has(line.id) || !previousFrame.revealed.has(line.id)) continue;
+      const current = resolveTemplate(line.template, frame.slots);
+      const previous = resolveTemplate(line.template, previousFrame.slots);
+      if (current !== previous) morphed.add(line.id);
+    }
+    return morphed;
+  }, [code.lines, frame, previousFrame]);
   const visibleIds = useMemo(
     () => code.lines.filter((line) => frame.revealed.has(line.id)).map((line) => line.id),
     [code.lines, frame.revealed],
@@ -170,7 +182,7 @@ export function AnimatedCode({ code, step }: { code: AnimatedCodeDef; step: numb
                 key={line.id}
                 className={`animated-code-line${visible ? ' is-visible' : ' is-hidden'}${
                   dimmed ? ' is-dimmed' : ''
-                }${line.template.includes('{{') ? ' has-slot' : ''}`}
+                }${morphedLineIds.has(line.id) ? ' is-morphed' : ''}`}
                 data-line-id={line.id}
                 data-visible={visible ? 'true' : 'false'}
                 aria-hidden={!visible}

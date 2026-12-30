@@ -49,6 +49,7 @@ export function Home({
     <div className="home-page">
       <section className="home-hero" aria-label="Blood study book">
         <WaveField accent="#dc1f3a" />
+        <div className="hero-wave-shade" aria-hidden="true" />
         <div className="home-hero-badge">
           <HeroBadge />
         </div>

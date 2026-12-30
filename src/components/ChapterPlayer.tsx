@@ -662,6 +662,26 @@ export function ChapterPlayer({
         <aside className="chapter-pane chapter-pane-right" aria-label="Synchronized code and demo">
           <div className="pane-bar">
             <span className="bar-file">{topbarLabel}</span>
+            {isContent && compare && (
+              <div className="compare-switch" role="group" aria-label="Code language">
+                <button
+                  type="button"
+                  className={!showGo ? 'is-active' : ''}
+                  aria-pressed={!showGo}
+                  onClick={() => setShowGo(false)}
+                >
+                  Blood
+                </button>
+                <button
+                  type="button"
+                  className={showGo ? 'is-active' : ''}
+                  aria-pressed={showGo}
+                  onClick={() => setShowGo(true)}
+                >
+                  Go
+                </button>
+              </div>
+            )}
             <div className="bar-spacer" />
             {isContent && code && (
               <div className="bar-actions">
@@ -694,16 +714,6 @@ export function ChapterPlayer({
                 >
                   {copied ? 'Copied' : 'Copy'}
                 </button>
-                {compare && (
-                  <button
-                    type="button"
-                    className={`bar-action${showGo ? ' is-active' : ''}`}
-                    aria-pressed={showGo}
-                    onClick={() => setShowGo((value) => !value)}
-                  >
-                    {showGo ? 'Blood' : 'Go'}
-                  </button>
-                )}
               </div>
             )}
           </div>
