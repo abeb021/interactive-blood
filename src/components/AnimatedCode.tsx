@@ -152,11 +152,6 @@ export function AnimatedCode({ code, step }: { code: AnimatedCodeDef; step: numb
     annotationEntry?.[0] ??
     code.lines.find((line) => frame.revealed.has(line.id) && (!focusSet || focusSet.has(line.id)))?.id ??
     visibleIds[0];
-  const cursorText = cursorLineId ? (visibleText.get(cursorLineId) ?? '') : '';
-  const cursorColumn =
-    annotationEntry?.[1].pattern && cursorText.includes(annotationEntry[1].pattern)
-      ? cursorText.indexOf(annotationEntry[1].pattern)
-      : Math.max(0, cursorText.search(/\S|$/));
   const cursorRow = cursorLineId ? visibleIds.indexOf(cursorLineId) : -1;
 
   return (
@@ -181,7 +176,7 @@ export function AnimatedCode({ code, step }: { code: AnimatedCodeDef; step: numb
                 aria-hidden={!visible}
                 style={{
                   transform: `translateY(${y * LINE_HEIGHT_EM}em)`,
-                  opacity: visible ? (dimmed ? 0.28 : 1) : 0,
+                  opacity: visible ? (dimmed ? 0.52 : 1) : 0,
                   filter: visible ? 'blur(0px)' : 'blur(3px)',
                 }}
               >
@@ -200,7 +195,6 @@ export function AnimatedCode({ code, step }: { code: AnimatedCodeDef; step: numb
               className="code-cursor-follow"
               aria-hidden="true"
               style={{
-                left: `${cursorColumn}ch`,
                 transform: `translateY(${cursorRow * LINE_HEIGHT_EM + 0.14}em)`,
               }}
             />

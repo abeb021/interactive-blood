@@ -3,6 +3,7 @@ import type { Chapter, Level } from '../data/types';
 import type { ProgressState } from '../hooks/useProgress';
 import { ChapterProgressRing } from './ChapterProgressRing';
 import WaveField from './WaveField';
+import { HeroBadge } from './HeroBadge';
 
 export function Home({
   chapters,
@@ -48,6 +49,9 @@ export function Home({
     <div className="home-page">
       <section className="home-hero" aria-label="Blood study book">
         <WaveField accent="#dc1f3a" />
+        <div className="home-hero-badge">
+          <HeroBadge />
+        </div>
       </section>
 
       <div className="welcome-banner">
