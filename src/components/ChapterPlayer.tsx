@@ -115,6 +115,9 @@ export function ChapterPlayer({
   const sectionRefs = useRef(new Map<string, HTMLElement>());
   const proseScrollRef = useRef<HTMLDivElement>(null);
   const lastScrolledIndex = useRef(initial.index > 0 ? -1 : initial.index);
+  const autoScrollUntil = useRef(0);
+  const skipAutoScroll = useRef(false);
+  const scrollRaf = useRef<number | null>(null);
   const completedSectionsRef = useRef(new Set<string>());
   activeIndexRef.current = activeIndex;
   playingRef.current = playing;
@@ -186,6 +189,11 @@ export function ChapterPlayer({
   }, [activeSection?.id]);
 
   useEffect(() => {
+    if (skipAutoScroll.current) {
+      skipAutoScroll.current = false;
+      lastScrolledIndex.current = activeIndex;
+      return;
+    }
     if (lastScrolledIndex.current === activeIndex) return;
     lastScrolledIndex.current = activeIndex;
     const section = sections[activeIndex];
@@ -194,8 +202,70 @@ export function ChapterPlayer({
     if (!container || !element) return;
     const top =
       container.scrollTop + element.getBoundingClientRect().top - container.getBoundingClientRect().top - 8;
+    autoScrollUntil.current = performance.now() + (reducedMotion ? 120 : 700);
     container.scrollTo({ top: Math.max(0, top), behavior: reducedMotion ? 'auto' : 'smooth' });
   }, [activeIndex, sections, reducedMotion]);
+
+  // Scrolling the transcript is reading: it drives the active block, word highlight and code steps.
+  useEffect(() => {
+    const container = proseScrollRef.current;
+    if (!container) return;
+    const stopPlayback = () => {
+      autoScrollUntil.current = 0;
+      setPlaying(false);
+    };
+    const onScroll = () => {
+      if (performance.now() < autoScrollUntil.current) return;
+      if (scrollRaf.current !== null) return;
+      scrollRaf.current = window.requestAnimationFrame(() => {
+        scrollRaf.current = null;
+        if (performance.now() < autoScrollUntil.current) return;
+        const containerRect = container.getBoundingClientRect();
+        const readingLine = Math.min(72, container.clientHeight * 0.18);
+        let index = 0;
+        let top = 0;
+        let height = 1;
+        sections.forEach((sec, i) => {
+          const element = sectionRefs.current.get(sec.id);
+          if (!element) return;
+          const rect = element.getBoundingClientRect();
+          const elTop = container.scrollTop + rect.top - containerRect.top;
+          if (elTop <= container.scrollTop + readingLine + 1) {
+            index = i;
+            top = elTop;
+            height = Math.max(1, rect.height);
+          }
+        });
+        const duration = timelines[index]?.duration ?? 0;
+        const progress = Math.max(
+          0,
+          Math.min(1, (container.scrollTop - top) / Math.max(1, height - readingLine)),
+        );
+        const nextTime = Math.max(0, Math.min(duration, progress * duration));
+        if (index !== activeIndexRef.current) {
+          skipAutoScroll.current = true;
+          activeIndexRef.current = index;
+          timeRef.current = nextTime;
+          setActiveIndex(index);
+          setTime(nextTime);
+        } else if (Math.abs(nextTime - timeRef.current) > 0.01) {
+          timeRef.current = nextTime;
+          setTime(nextTime);
+        }
+      });
+    };
+    container.addEventListener('scroll', onScroll, { passive: true });
+    container.addEventListener('wheel', stopPlayback, { passive: true });
+    container.addEventListener('touchstart', stopPlayback, { passive: true });
+    container.addEventListener('pointerdown', stopPlayback, { passive: true });
+    return () => {
+      container.removeEventListener('scroll', onScroll);
+      container.removeEventListener('wheel', stopPlayback);
+      container.removeEventListener('touchstart', stopPlayback);
+      container.removeEventListener('pointerdown', stopPlayback);
+      if (scrollRaf.current !== null) window.cancelAnimationFrame(scrollRaf.current);
+    };
+  }, [chapter.id, sections, timelines]);
 
   useEffect(() => {
     if (!playing || reducedMotion) return;

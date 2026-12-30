@@ -57,7 +57,7 @@ export function Home({
 
       <div className="welcome-banner">
         <p>Learn Blood by reading a little and watching the code change.</p>
-        <p>Free, open source, saved in your browser.</p>
+        <p>Scroll the text to read; the code follows. Free, open source, saved in your browser.</p>
       </div>
 
       <div className="chapter-list-head">
